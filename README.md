@@ -104,7 +104,7 @@ flowchart LR
 
 ## Data and privacy
 
-The app reads only the PDF you choose and the work items of the register. Extracted conditions and job results are kept in the app's Forge storage. AI extraction uses the Forge LLM inside the Atlassian platform. The only outside address the app contacts is `whitehavencoal.com.au`, to download the public sample approval.
+The app reads only the PDF you choose and the work items of the register. Extracted conditions and job results are kept in the app's Forge storage. AI extraction uses the Forge LLM inside the Atlassian platform. The only outside address the app contacts is `whitehavencoal.com.au`, to download the public sample approval. Full policy: [PRIVACY.md](PRIVACY.md).
 
 ## Repository
 
