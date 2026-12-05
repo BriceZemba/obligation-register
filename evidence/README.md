@@ -8,6 +8,7 @@ Each number in the main README comes from one of these files. Run the scripts fr
 | Deadline arithmetic (business days, months, before/after) | [`deadline_check.mjs`](deadline_check.mjs) | `node evidence/deadline_check.mjs .` |
 | Condition counts per permit, no AI | [`segment_check.mjs`](segment_check.mjs) | `node evidence/segment_check.mjs . approval.pdf` (PDF links in [SOURCES.md](SOURCES.md)) |
 | 82 of 83 rows of the operator's compliance table covered | [`results/forge_vs_operator_table.txt`](results/forge_vs_operator_table.txt) | Forge run output compared with the operator's Annual Compliance Report 2025 |
+| Vickery: 37 of 37 conditions covered; N/A proposal against the operator's 2025 table | [`results/vickery_vs_operator_table.txt`](results/vickery_vs_operator_table.txt) | `node evidence/vickery_operator_check.mjs . report.pdf` (register read back from Jira in [`data/vickery_register_env.csv`](data/vickery_register_env.csv); report link in [SOURCES.md](SOURCES.md)) |
 | F1 0.933 against hand labels | [`results/score_gold1_vs_forge.txt`](results/score_gold1_vs_forge.txt) | `python evidence/scoring/score.py evidence/scoring/gold/narrabri_gold.xlsx evidence/scoring/narrabri_pred_forge_sonnet55.json` |
 | Run-to-run agreement of two extraction runs (F1 0.980) | [`results/agreement_v3_vs_forge.txt`](results/agreement_v3_vs_forge.txt) | Agreement between two model runs, not accuracy |
 

@@ -58,6 +58,7 @@ Every number below comes from a script or a read-back of Jira and Confluence thr
 | End to end in Forge, a UK permit attached to a work item | 48 conditions, 70 obligations in 25.5 s, 70 work items. `obligationCondition = "4.3.4"` returns "notify the Environment Agency ... within 14 days" |
 | End to end on an unseen PDF in a team-managed project | Narrabri 2009 variation (scanned cover page): 14 conditions in 3.4 s, 41 obligations in 27.4 s, 41 work items under the project's own parent type |
 | Compliance table, Narrabri 2026 | 69 rows from 99 obligations, every row linked to its work items |
+| Second permit against the operator's published compliance table (Vickery, EPBC 2016/7649, report for 2025) | **37 of 37** conditions have work items (62 in all). With no event recorded yet, the draft proposes "Not triggered (N/A)" for **13 of the 15** conditions the operator marked Not applicable. It also proposes N/A for 10 conditions the operator reports Compliant: their event happened in 2025, and the app only learns that when someone starts the clock ([output](evidence/results/vickery_vs_operator_table.txt)) |
 
 ## Try it
 

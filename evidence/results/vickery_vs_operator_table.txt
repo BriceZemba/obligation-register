@@ -1,0 +1,8 @@
+Operator table (EPBC 2016/7649, period 2025): 37 conditions; 22 Compliant, 15 Not applicable
+Coverage: 37 of 37 conditions have work items in the register (62 work items)
+N/A proposal agrees with the operator on 25 of 37 conditions
+  both N/A: 13 [11, 12, 13, 14, 22, 24, 26, 29, 30, 31, 32, 33, 35]
+  both applicable: 12 [1, 2, 5, 8, 15, 16, 19, 21, 25, 27, 28, 34]
+  app N/A, operator Compliant (event happened in the period; the app only knows once a clock is started): 10 [3, 4, 6, 7, 17, 18, 20, 23, 36, 37]
+  app asks for evidence, operator Not applicable: 2 [9, 10]
+Of the 15 conditions the operator marked Not applicable, the app proposed N/A for 13.
