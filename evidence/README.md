@@ -5,6 +5,8 @@ Each number in the main README comes from one of these files. Run the scripts fr
 | Claim | File | How to reproduce |
 |---|---|---|
 | 5 of 5 due dates equal the auditor's (EPBC 2017/8072 audit) | [`audit_replay_act_2017_8072.txt`](audit_replay_act_2017_8072.txt) | `node evidence/audit_replay_act_2017_8072.mjs .` |
+| 98 of 98 quotes found word for word in their condition; one changed word is caught 98 of 98 times | [`results/quote_check_narrabri.txt`](results/quote_check_narrabri.txt) | `node evidence/quote_check.mjs .` |
+| England and Wales bank holidays: 75 of 75 against the GOV.UK list, 2021 to 2029 | [`results/uk_holidays_check.txt`](results/uk_holidays_check.txt) | `node evidence/uk_holidays_check.mjs .` (official list in [`data/govuk-bank-holidays.json`](data/govuk-bank-holidays.json), Open Government Licence v3.0) |
 | Deadline arithmetic (business days, months, before/after) | [`deadline_check.mjs`](deadline_check.mjs) | `node evidence/deadline_check.mjs .` |
 | Condition counts per permit, no AI | [`segment_check.mjs`](segment_check.mjs) | `node evidence/segment_check.mjs . approval.pdf` (PDF links in [SOURCES.md](SOURCES.md)) |
 | 82 of 83 rows of the operator's compliance table covered | [`results/forge_vs_operator_table.txt`](results/forge_vs_operator_table.txt) | Forge run output compared with the operator's Annual Compliance Report 2025 |
