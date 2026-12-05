@@ -356,28 +356,7 @@ const App = () => {
               </Inline>
             ))}
           </Inline>
-          <DynamicTable
-            rowsPerPage={15}
-            head={{
-              cells: [
-                { key: 'c', content: 'Cond.' },
-                { key: 'a', content: 'Action' },
-                { key: 's', content: 'Obligation' },
-                { key: 'w', content: 'When' },
-                { key: 'r', content: 'To' },
-              ],
-            }}
-            rows={items.map((i, n) => ({
-              key: `r${n}`,
-              cells: [
-                { key: 'c', content: `${i.ref}${i.sub}` },
-                { key: 'a', content: <Lozenge appearance={ACTION_COLOR[i.action]}>{i.action.replace('_', ' ')}</Lozenge> },
-                { key: 's', content: i.summary },
-                { key: 'w', content: when(i) },
-                { key: 'r', content: i.recipient === 'none' ? '' : i.recipient },
-              ],
-            }))}
-          />
+          <Text>Check a few rows in the table below against the approval, then choose a project and create the work items.</Text>
           {projects && projects.length === 0 && <Text>No Jira project on this site: create one first.</Text>}
           {projects && projects.length > 0 && (
             <Select
@@ -411,6 +390,28 @@ const App = () => {
               <Link href={`/issues/?jql=${encodeURIComponent(jql)}`}>Open the register</Link>
             </SectionMessage>
           )}
+          <DynamicTable
+            rowsPerPage={15}
+            head={{
+              cells: [
+                { key: 'c', content: 'Cond.' },
+                { key: 'a', content: 'Action' },
+                { key: 's', content: 'Obligation' },
+                { key: 'w', content: 'When' },
+                { key: 'r', content: 'To' },
+              ],
+            }}
+            rows={items.map((i, n) => ({
+              key: `r${n}`,
+              cells: [
+                { key: 'c', content: `${i.ref}${i.sub}` },
+                { key: 'a', content: <Lozenge appearance={ACTION_COLOR[i.action]}>{i.action.replace('_', ' ')}</Lozenge> },
+                { key: 's', content: i.summary },
+                { key: 'w', content: when(i) },
+                { key: 'r', content: i.recipient === 'none' ? '' : i.recipient },
+              ],
+            }))}
+          />
         </Step>
       )}
 
