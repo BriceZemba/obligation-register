@@ -1,0 +1,5 @@
+Narrabri EPBC 2019/8427, Forge extraction: 98 obligations
+Quote found word for word in its condition: 98 of 98
+Quote not found (flagged on the work item): 0 []
+No quote returned: 0 []
+Control, one word changed in each quote: 98 of 98 flagged as not found

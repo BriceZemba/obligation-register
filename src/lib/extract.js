@@ -1,6 +1,7 @@
 // Turn numbered conditions into atomic obligations with the Forge LLM.
 import { chat, list } from '@forge/llm';
 import { PROMPT } from '../data';
+import { checkQuote } from './quote.js';
 
 export const ACTIONS = ['limit', 'notify', 'submit', 'publish', 'retain', 'implement', 'monitor', 'prepare', 'comply_external', 'other'];
 export const TIMINGS = ['ongoing', 'before_commencement', 'after_event', 'before_event', 'periodic', 'on_request'];
@@ -27,6 +28,7 @@ function clean(item, byRef) {
   const raw = String(item.ref || '').trim();
   const digits = (s) => s.replace(/\D/g, '');
   const ref = byRef[raw] ? raw : Object.keys(byRef).find((k) => digits(k) === digits(raw)) || raw;
+  const quote = String(item.quote || '').trim().slice(0, 1500);
   return {
     ref,
     sub: String(item.sub || '').trim().toLowerCase().slice(0, 4),
@@ -37,7 +39,8 @@ function clean(item, byRef) {
     recipient: pick(item.recipient, RECIPIENTS, 'none'),
     conditional: String(item.conditional || '').toLowerCase() === 'yes' ? 'yes' : 'no',
     summary: String(item.summary || '').trim().slice(0, 200),
-    quote: String(item.quote || '').trim().slice(0, 1500),
+    quote,
+    quoteCheck: checkQuote(quote, byRef[ref]?.text),
     page: byRef[ref]?.page || null,
     heading: byRef[ref]?.heading || '',
   };
