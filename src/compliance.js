@@ -30,7 +30,7 @@ export async function listApprovals() {
 export async function listSpaces() {
   const res = await api.asUser().requestConfluence(route`/wiki/api/v2/spaces?limit=100&sort=name`, { headers: json });
   if (res.status === 404 || res.status === 403 || res.status === 401) {
-    return { error: 'Confluence is not connected to this app on this site. An admin can connect it in Atlassian Administration (Apps, then the app, then connect Confluence).' };
+    return { error: 'Confluence is not connected to this app on this site. If the site has no Confluence, a site admin adds it (admin.atlassian.com, Apps, Add app, Confluence), then opens the installation link of this app again and ticks Confluence.' };
   }
   if (!res.ok) return { error: `Confluence spaces: HTTP ${res.status}` };
   const body = await res.json();

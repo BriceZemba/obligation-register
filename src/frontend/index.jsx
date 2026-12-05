@@ -113,6 +113,7 @@ const ComplianceTable = ({ refresh }) => {
         One row per condition (one per lettered limit), as in the compliance reports operators publish. The status is a proposal from Jira data: work item status, attachments, linked items, comments. Review it before publishing.
       </Text>
       <Err msg={error} />
+      {!approvals && !error && <Text>Loading the approvals in the register…</Text>}
       {approvals && approvals.length === 0 && <Text>No approval in the register yet: create one with steps 1 to 3.</Text>}
       {approvals && approvals.length > 0 && (
         <Select
@@ -133,7 +134,8 @@ const ComplianceTable = ({ refresh }) => {
         </Stack>
       </Inline>
       {spaceError && <Text>{spaceError}</Text>}
-      {spaces && (
+      {spaces && spaces.length === 0 && <Text>No Confluence space yet: create one in Confluence, then reload this page.</Text>}
+      {spaces && spaces.length > 0 && (
         <Select placeholder="Confluence space for the draft" value={space} options={spaces.map((x) => ({ value: x.id, label: `${x.name} (${x.key})` }))} onChange={setSpace} />
       )}
       <Inline space="space.100">
@@ -159,7 +161,7 @@ const ComplianceTable = ({ refresh }) => {
           <DynamicTable
             rowsPerPage={10}
             head={{ cells: [{ key: 'c', content: 'Condition' }, { key: 's', content: 'Draft status' }, { key: 'k', content: 'Work items' }] }}
-            rows={result.preview.map((r) => ({ key: r.condition, cells: [{ key: 'c', content: r.condition }, { key: 's', content: r.status }, { key: 'k', content: r.keys }] }))}
+            rows={result.preview.map((r) => ({ key: r.condition, cells: [{ key: 'c', content: r.condition }, { key: 's', content: r.status }, { key: 'k', content: <Inline space="space.100" shouldWrap>{r.keys.split(', ').filter(Boolean).map((k) => <Link key={k} href={`/browse/${k}`}>{k}</Link>)}</Inline> }] }))}
           />
         </Stack>
       )}
@@ -282,6 +284,7 @@ const App = () => {
         <Text>
           Turn an environmental approval into one Jira work item per obligation, each with the quoted clause, its page, its deadline rule and who receives it.
         </Text>
+        <Text>Then ask the Obligation Register agent in Rovo what is due, or tell it that an event happened to start the deadline clocks.</Text>
       </Stack>
       <Err msg={error} />
 
@@ -300,13 +303,16 @@ const App = () => {
         />
         {source === 'attachment' && (
           <Inline space="space.100" alignBlock="end">
-            <Textfield name="issueKey" placeholder="Work item key, e.g. ENV-12" onChange={(e) => setIssueKey(e.target.value)} />
+            <Stack space="space.050">
+              <Label labelFor="issueKey">Key of the work item that has the PDF attached</Label>
+              <Textfield id="issueKey" name="issueKey" placeholder="e.g. ENV-12" onChange={(e) => setIssueKey(e.target.value)} />
+            </Stack>
             <Button isDisabled={!issueKey || !!busy} onClick={findPdfs}>
               Find PDFs
             </Button>
           </Inline>
         )}
-        {source === 'attachment' && attachments && attachments.length === 0 && <Text>No PDF attached to {issueKey}.</Text>}
+        {source === 'attachment' && attachments && attachments.length === 0 && <Text>No PDF attached to {issueKey}. Attach the approval PDF to that work item (paperclip icon), then click Find PDFs again.</Text>}
         {source === 'attachment' && attachments && attachments.length > 0 && (
           <Select
             placeholder="Choose the approval PDF"
@@ -322,6 +328,11 @@ const App = () => {
         </Box>
       </Step>
 
+      {!doc && (
+        <Step n={2} title="Extract the obligations">
+          <Text>Appears once step 1 has read the conditions.</Text>
+        </Step>
+      )}
       {doc && (
         <Step n={2} title="Extract the obligations">
           <SectionMessage appearance={doc.warnings.length ? 'warning' : 'information'}>
@@ -333,7 +344,10 @@ const App = () => {
               <Text key={w}>{w}</Text>
             ))}
           </SectionMessage>
-          <Textfield name="approvalName" defaultValue={doc.approval.name} onChange={(e) => setApprovalName(e.target.value)} />
+          <Stack space="space.050">
+            <Label labelFor="approvalName">Approval name: it names the parent work item of the register, correct it if needed</Label>
+            <Textfield id="approvalName" name="approvalName" defaultValue={doc.approval.name} onChange={(e) => setApprovalName(e.target.value)} />
+          </Stack>
           <Box>
             <Button appearance="primary" isDisabled={!!busy || extracting} onClick={extract}>
               {busy === 'extract' ? 'Starting…' : `Extract obligations from ${doc.count} ${doc.scheme === 'blocks' ? 'text blocks' : 'conditions'}`}
@@ -345,7 +359,7 @@ const App = () => {
               <Text>
                 {status.complete
                   ? `Done: ${items.length} obligations in ${status.seconds} s (${status.model}, ${status.tokens.toLocaleString()} tokens).`
-                  : `Reading conditions in ${status.chunksTotal} parallel batches: ${status.chunksDone} done…`}
+                  : `Reading conditions in ${status.chunksTotal} parallel batches: ${status.chunksDone} done… (usually 30 seconds to 2 minutes)`}
               </Text>
               {status.failedRefs.length > 0 && <Text>Could not read conditions {status.failedRefs.join(', ')}: add them by hand.</Text>}
             </Stack>
@@ -353,6 +367,11 @@ const App = () => {
         </Step>
       )}
 
+      {!(status && status.complete) && (
+        <Step n={3} title="Review, then create the work items">
+          <Text>Appears once step 2 has extracted the obligations.</Text>
+        </Step>
+      )}
       {status && status.complete && (
         <Step n={3} title="Review, then create the work items">
           <Inline space="space.100" shouldWrap>
@@ -395,6 +414,7 @@ const App = () => {
                 <Text key={e}>{e}</Text>
               ))}
               <Link href={`/issues/?jql=${encodeURIComponent(jql)}`}>Open the register</Link>
+              <Text>Next: click Ask Rovo (top right), choose the Obligation Register agent and ask "What is due in the next 30 days?". Step 4 below drafts the annual compliance table.</Text>
             </SectionMessage>
           )}
           <DynamicTable
@@ -402,6 +422,7 @@ const App = () => {
             head={{
               cells: [
                 { key: 'c', content: 'Cond.' },
+                { key: 'p', content: 'Page' },
                 { key: 'a', content: 'Action' },
                 { key: 's', content: 'Obligation' },
                 { key: 'w', content: 'When' },
@@ -412,6 +433,7 @@ const App = () => {
               key: `r${n}`,
               cells: [
                 { key: 'c', content: `${i.ref}${i.sub}` },
+                { key: 'p', content: i.page ? String(i.page) : '' },
                 { key: 'a', content: <Lozenge appearance={ACTION_COLOR[i.action]}>{i.action.replace('_', ' ')}</Lozenge> },
                 { key: 's', content: i.summary },
                 { key: 'w', content: when(i) },
