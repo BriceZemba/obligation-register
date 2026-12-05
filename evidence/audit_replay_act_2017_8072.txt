@@ -1,0 +1,17 @@
+condition 2: app 2021-03-28 | auditor 2021-03-28 | SAME | done 2021-06-01 (after an extension)
+  Submit the Offset Management Plan within 6 months of commencement
+  6 months after 2020-09-28, ACT public holidays
+condition 9: app 2021-03-28 | auditor 2021-03-28 | SAME | done 2022-09-12
+  Submit the Construction Compound Rehabilitation Plan within six months of commencement
+  6 months after 2020-09-28, ACT public holidays
+condition 15b: app 2022-01-27 | auditor 2022-01-27 | SAME | done 2022-02-14
+  Publish each plan within 20 business days of its approval (OMP approved 24 Dec 2021)
+  20 business days after 2021-12-24, ACT public holidays (weekends only would give 2022-01-21)
+condition 14: app 2024-05-31 | auditor 2024-05-31 | SAME | done 2024-07-26 (final documents; extension to 24 June)
+  Provide compliance records within the timeframe of a department request (request of 7 May 2024)
+  deadline given in the request (start-clock dueDate)
+condition 16a: app 2022-08-30 | auditor 2022-08-30 | SAME | done after 30 August in 2020, 2021 and 2022
+  Publish each compliance report by 30 August each year
+  fixed date "30 August" (next one from 2022-01-01)
+
+5 of 5 due dates identical to the auditor's.

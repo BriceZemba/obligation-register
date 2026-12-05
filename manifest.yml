@@ -1,0 +1,210 @@
+modules:
+  jira:globalPage:
+    - key: obligation-register-page
+      resource: main
+      resolver:
+        function: resolver
+      render: native
+      title: Obligation register
+  jira:entityProperty:
+    - key: obligation-property
+      entityType: issue
+      propertyKey: obligation
+      values:
+        - path: kind
+          type: string
+          searchAlias: obligationKind
+        - path: approval
+          type: string
+          searchAlias: obligationApproval
+        - path: action
+          type: string
+          searchAlias: obligationAction
+        - path: timing
+          type: string
+          searchAlias: obligationTiming
+        - path: recipient
+          type: string
+          searchAlias: obligationRecipient
+        - path: conditional
+          type: string
+          searchAlias: obligationConditional
+        - path: condition
+          type: string
+          searchAlias: obligationCondition
+        - path: approvalName
+          type: text
+          searchAlias: obligationApprovalName
+  rovo:agent:
+    - key: obligation-agent
+      name: Obligation Register
+      description: Answers what is due under your environmental approvals, finds unowned obligations, and starts the deadline clocks when an event happens.
+      prompt: resource:agent-resource;prompt.txt
+      conversationStarters:
+        - What is due in the next 30 days?
+        - Which obligations have no owner?
+        - What must we notify the department about, and how fast?
+        - The Impact Response Plan was approved today. Start the clocks.
+      actions:
+        - find-obligations
+        - due-soon
+        - start-clock
+        - draft-compliance-table
+  action:
+    - key: find-obligations
+      name: Find obligations
+      function: findObligations
+      actionVerb: GET
+      description: |
+        List open obligations from the obligation register in Jira, with Jira key, condition number, page, obligation, deadline rule, recipient, due date and owner. All filters are optional.
+      inputs:
+        approval:
+          title: Approval
+          type: string
+          required: false
+          description: Approval reference such as "EPBC 2019/8427", or a word from the project name such as "Narrabri".
+        condition:
+          title: Condition number
+          type: string
+          required: false
+          description: Condition number in the approval, for example "19".
+        action:
+          title: Action
+          type: string
+          required: false
+          description: "One of: limit, notify, submit, publish, retain, implement, monitor, prepare, comply_external, other."
+        recipient:
+          title: Recipient
+          type: string
+          required: false
+          description: "One of: department, minister, website, none."
+        onlyIf:
+          title: Only if something happens
+          type: string
+          required: false
+          description: '"yes" for obligations that only apply if an event happens (exceedance, direction, request), "no" for the others.'
+        unownedOnly:
+          title: Unowned only
+          type: boolean
+          required: false
+          description: True to list only obligations with no assignee.
+        text:
+          title: Text
+          type: string
+          required: false
+          description: Words to search in the obligation, for example "Impact Response Plan".
+    - key: due-soon
+      name: Obligations due soon
+      function: dueSoon
+      actionVerb: GET
+      description: |
+        List overdue obligations and obligations due within the next N days, from the obligation register in Jira.
+      inputs:
+        days:
+          title: Days ahead
+          type: integer
+          required: false
+          description: Number of days ahead to look. Default 30.
+    - key: start-clock
+      name: Start the deadline clock
+      function: startClock
+      actionVerb: UPDATE
+      description: |
+        Record that an event happened on a date and set the due date of the given obligations from their deadline rule (for example "5 business days after approval of the plan"). Adds a comment to each work item. Only for obligations tied to an event.
+      inputs:
+        issueKeys:
+          title: Work item keys
+          type: string
+          required: true
+          description: Comma-separated Jira keys of the obligations, for example "ENV-48, ENV-49".
+        eventDate:
+          title: Event date
+          type: string
+          required: true
+          description: Date the event happened, YYYY-MM-DD.
+        eventDescription:
+          title: Event
+          type: string
+          required: true
+          description: Short description of the event, for example "Impact Response Plan approved by the Minister".
+        dueDate:
+          title: Deadline set by the request
+          type: string
+          required: false
+          description: YYYY-MM-DD. Only when the deadline comes from the event itself, for example the date given in a department request.
+    - key: draft-compliance-table
+      name: Draft the compliance table
+      function: draftComplianceTableFn
+      actionVerb: CREATE
+      description: |
+        Draft the annual compliance table of one approval for a reporting period from the Jira register. Creates a Confluence page if a space is given, else returns a preview.
+      inputs:
+        approval:
+          title: Approval
+          type: string
+          required: true
+          description: Approval reference such as "EPBC 2019/8427", or a word from the project name such as "Narrabri".
+        periodStart:
+          title: Period start
+          type: string
+          required: false
+          description: First day of the reporting period, YYYY-MM-DD. Default 1 January of this year.
+        periodEnd:
+          title: Period end
+          type: string
+          required: false
+          description: Last day of the reporting period, YYYY-MM-DD. Default 31 December of this year.
+        spaceKey:
+          title: Confluence space
+          type: string
+          required: false
+          description: Key or name of the Confluence space where the draft page is created. Leave empty for a preview only.
+  llm:
+    - key: obligations-llm
+      model:
+        - claude
+  consumer:
+    - key: extract-consumer
+      queue: extract-queue
+      function: extractConsumer
+  function:
+    - key: resolver
+      handler: index.handler
+    - key: extractConsumer
+      handler: index.consumer
+      timeoutSeconds: 900
+    - key: findObligations
+      handler: agent.findObligations
+    - key: dueSoon
+      handler: agent.dueSoon
+    - key: startClock
+      handler: agent.startClock
+    - key: draftComplianceTableFn
+      handler: agent.draftComplianceTable
+resources:
+  - key: main
+    path: src/frontend/index.jsx
+  - key: agent-resource
+    path: resource/agent
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - storage:app
+    - read:space:confluence
+    - write:page:confluence
+  external:
+    fetch:
+      backend:
+        - address: whitehavencoal.com.au
+app:
+  runtime:
+    name: nodejs22.x
+    memoryMB: 512
+    architecture: arm64
+  id: ari:cloud:ecosystem::app/f6d8f70b-5220-4d54-b7bb-d08dc5f99799
+  compatibility:
+    jira:
+      required: true
+    confluence:
+      required: false

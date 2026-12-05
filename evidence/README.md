@@ -1,0 +1,14 @@
+# Evidence
+
+Each number in the main README comes from one of these files. Run the scripts from the repository root after `npm install`.
+
+| Claim | File | How to reproduce |
+|---|---|---|
+| 5 of 5 due dates equal the auditor's (EPBC 2017/8072 audit) | [`audit_replay_act_2017_8072.txt`](audit_replay_act_2017_8072.txt) | `node evidence/audit_replay_act_2017_8072.mjs .` |
+| Deadline arithmetic (business days, months, before/after) | [`deadline_check.mjs`](deadline_check.mjs) | `node evidence/deadline_check.mjs .` |
+| Condition counts per permit, no AI | [`segment_check.mjs`](segment_check.mjs) | `node evidence/segment_check.mjs . approval.pdf` (PDF links in [SOURCES.md](SOURCES.md)) |
+| 82 of 83 rows of the operator's compliance table covered | [`results/forge_vs_operator_table.txt`](results/forge_vs_operator_table.txt) | Forge run output compared with the operator's Annual Compliance Report 2025 |
+| F1 0.933 against hand labels | [`results/score_gold1_vs_forge.txt`](results/score_gold1_vs_forge.txt) | `python evidence/scoring/score.py evidence/scoring/gold/narrabri_gold.xlsx evidence/scoring/narrabri_pred_forge_sonnet55.json` |
+| Run-to-run agreement of two extraction runs (F1 0.980) | [`results/agreement_v3_vs_forge.txt`](results/agreement_v3_vs_forge.txt) | Agreement between two model runs, not accuracy |
+
+**Labels.** `scoring/gold/narrabri_gold.xlsx` holds 97 obligations in 52 conditions of EPBC 2019/8427, labelled by hand without AI. `scoring/narrabri_pred_forge_sonnet55.json` is the extraction made by the app inside Forge. Matching rules are described at the top of `scoring/score.py`.

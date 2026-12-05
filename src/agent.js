@@ -1,0 +1,223 @@
+// Rovo agent actions over the obligation register. They read and write Jira as the user
+// who chats with the agent, so the agent sees only what that user can see.
+import api, { route } from '@forge/api';
+import { shiftDate } from './lib/deadline';
+import { REGIONS, regionOf } from './lib/holidays';
+import { draftTable, listApprovals, listSpaces } from './compliance';
+
+const MAX_LIST = 40;
+const quoteJql = (s) => `"${String(s).replace(/["\\]/g, '')}"`;
+// Text searches (~) reject Lucene operators such as ( ) : ? * + -; they are replaced by spaces.
+const quoteText = (s) => quoteJql(String(s).replace(/[+\-&|!(){}[\]^~*?:\\/"]/g, ' ').replace(/\s+/g, ' ').trim());
+const truthy = (v) => v === true || /^(true|yes|1)$/i.test(String(v || ''));
+// "EPBC 2019/8427", "2019/8427" or a UK permit number "EPR/AP3441QF"; null when none.
+function approvalRef(text) {
+  const s = String(text || '');
+  const epbc = s.match(/(\d{4})\s*\/\s*(\d{3,5})/);
+  if (epbc) return `EPBC ${epbc[1]}/${epbc[2]}`;
+  const epr = s.match(/\b(?:EPR\s*\/\s*)?([A-Z]{2}\d{4}[A-Z]{2})\b/i);
+  return epr ? `EPR/${epr[1].toUpperCase()}` : null;
+}
+
+async function search(jql, max = 100) {
+  const res = await api.asUser().requestJira(route`/rest/api/3/search/jql`, {
+    method: 'POST',
+    headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ jql, maxResults: max, fields: ['summary', 'duedate', 'assignee', 'status'], properties: ['obligation'] }),
+  });
+  if (!res.ok) throw new Error(`Jira search failed (HTTP ${res.status}): ${(await res.text()).slice(0, 200)}`);
+  const body = await res.json();
+  return { issues: body.issues || [], more: !!body.nextPageToken };
+}
+
+function row(i, site) {
+  const o = i.properties?.obligation || {};
+  return {
+    key: i.key,
+    url: site ? `${site}/browse/${i.key}` : undefined,
+    approval: o.approval,
+    condition: `${o.condition || ''}${o.sub || ''}`,
+    page: o.page,
+    obligation: i.fields.summary.replace(/^\[[^\]]*\]\s*/, ''),
+    action: o.action,
+    timing: o.timing,
+    deadlineRule: [o.period, o.trigger && `${o.timing === 'before_event' ? 'before' : 'after'} ${o.trigger}`].filter(Boolean).join(' ') || o.timing,
+    recipient: o.recipient,
+    onlyIf: o.conditional === 'yes',
+    due: i.fields.duedate || null,
+    owner: i.fields.assignee?.displayName || null,
+    status: i.fields.status?.name,
+  };
+}
+
+const siteOf = (payload) => {
+  const url = payload?.context?.jira?.url || payload?.context?.confluence?.url;
+  return url ? new URL(url).origin : undefined;
+};
+
+const OPEN = 'obligationKind = "obligation" AND statusCategory != Done';
+
+// ---------- find-obligations (GET) ----------
+export async function findObligations(payload) {
+  try {
+    const parts = [OPEN];
+    if (payload.approval) {
+      const ref = approvalRef(payload.approval);
+      parts.push(ref ? `obligationApproval = ${quoteJql(ref)}` : `obligationApprovalName ~ ${quoteText(payload.approval)}`);
+    }
+    if (payload.action) parts.push(`obligationAction = ${quoteJql(String(payload.action).toLowerCase().replace(/\s+/g, '_'))}`);
+    if (payload.recipient) parts.push(`obligationRecipient = ${quoteJql(String(payload.recipient).toLowerCase())}`);
+    if (payload.onlyIf === 'yes' || payload.onlyIf === 'no') parts.push(`obligationConditional = ${quoteJql(payload.onlyIf)}`);
+    if (payload.condition) {
+      // "condition 2a" is stored as condition "2", sub "a".
+      const c = String(payload.condition).replace(/^(condition|cond\.?|c\.)\s*/i, '').trim().replace(/^(\d+)\s*\(?[a-z]\)?$/i, '$1');
+      parts.push(`obligationCondition = ${quoteJql(c)}`);
+    }
+    if (truthy(payload.unownedOnly)) parts.push('assignee is EMPTY');
+    if (payload.text && quoteText(payload.text) !== '""') parts.push(`text ~ ${quoteText(payload.text)}`);
+    const jql = `${parts.join(' AND ')} ORDER BY duedate ASC, key ASC`;
+    const { issues, more } = await search(jql);
+    const site = siteOf(payload);
+    return {
+      count: issues.length + (more ? '+' : ''),
+      shown: Math.min(issues.length, MAX_LIST),
+      obligations: issues.slice(0, MAX_LIST).map((i) => row(i, site)),
+      jql,
+    };
+  } catch (e) {
+    return { error: String(e.message || e) };
+  }
+}
+
+// ---------- due-soon (GET) ----------
+export async function dueSoon(payload) {
+  try {
+    const days = Math.max(1, Math.min(365, Number(payload.days) || 30));
+    const site = siteOf(payload);
+    const [due, waiting, unowned] = await Promise.all([
+      search(`${OPEN} AND duedate <= ${days}d ORDER BY duedate ASC`),
+      search(`${OPEN} AND duedate is EMPTY AND obligationTiming in ("after_event", "before_event")`, 1),
+      search(`${OPEN} AND assignee is EMPTY`, 1),
+    ]);
+    const today = new Date().toISOString().slice(0, 10);
+    const rows = due.issues.map((i) => row(i, site));
+    return {
+      today,
+      windowDays: days,
+      overdue: rows.filter((r) => r.due < today),
+      dueInWindow: rows.filter((r) => r.due >= today),
+      moreThanShown: due.more,
+      note: 'Obligations that start with an event (for example "within 5 business days after approval of a plan") have no due date until someone records the event with the start-clock action.',
+      obligationsWaitingForAnEvent: waiting.issues.length > 0,
+      unownedOpenObligationsExist: unowned.issues.length > 0,
+    };
+  } catch (e) {
+    return { error: String(e.message || e) };
+  }
+}
+
+// ---------- start-clock (UPDATE) ----------
+const adfComment = (text) => ({ body: { type: 'doc', version: 1, content: [{ type: 'paragraph', content: [{ type: 'text', text }] }] } });
+
+export async function startClock(payload) {
+  try {
+    const eventDate = String(payload.eventDate || '').trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(eventDate)) return { error: 'eventDate must be YYYY-MM-DD.' };
+    const event = String(payload.eventDescription || 'the triggering event').slice(0, 200);
+    const keys = String(payload.issueKeys || '')
+      .toUpperCase()
+      .split(/[\s,;]+/)
+      .filter((k) => /^[A-Z][A-Z0-9_]+-\d+$/.test(k))
+      .slice(0, 25);
+    if (!keys.length) return { error: 'Give the work item keys of the obligations, for example "ENV-48, ENV-49". Use find-obligations first.' };
+    // One read per key: a JQL "key in (...)" fails whole when one key does not exist.
+    const issues = [];
+    for (const k of [...new Set(keys)]) {
+      const res = await api.asUser().requestJira(route`/rest/api/3/issue/${k}?fields=summary&properties=obligation`);
+      if (res.ok) issues.push(await res.json());
+    }
+    const results = [];
+    for (const i of issues) {
+      const o = i.properties?.obligation;
+      if (!o || o.kind !== 'obligation') {
+        results.push({ key: i.key, updated: false, reason: 'not an obligation of the register' });
+        continue;
+      }
+      const given = /^\d{4}-\d{2}-\d{2}$/.test(String(payload.dueDate || '').trim()) ? String(payload.dueDate).trim() : null;
+      if (!given && !['after_event', 'before_event'].includes(o.timing)) {
+        results.push({ key: i.key, updated: false, reason: `timing is "${o.timing}", not tied to an event; give the deadline set by the request as dueDate` });
+        continue;
+      }
+      // Work items made before regions were stored: guess from the approval name; unknown means weekends only.
+      const region = o.region || regionOf(o.approvalName) || 'unknown';
+      const due = given || shiftDate(eventDate, o.period, o.timing === 'before_event' ? -1 : 1, region);
+      if (!due) {
+        results.push({ key: i.key, updated: false, reason: `period "${o.period || 'none'}" is not a number of days, business days, weeks, months or years; give the deadline as dueDate` });
+        continue;
+      }
+      const put = await api.asUser().requestJira(route`/rest/api/3/issue/${i.key}`, {
+        method: 'PUT',
+        headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ fields: { duedate: due } }),
+      });
+      if (!put.ok) {
+        results.push({ key: i.key, updated: false, reason: `Jira refused the update (HTTP ${put.status})` });
+        continue;
+      }
+      const rule = given ? 'deadline set by the request' : `${o.period} ${o.timing === 'before_event' ? 'before' : 'after'} the event`;
+      const holidayNote = !/business|working/i.test(o.period || '') || given
+        ? ''
+        : REGIONS[region]
+          ? ` Business days skip weekends and public holidays of ${REGIONS[region]}.`
+          : ' Business days skip weekends only (no public holiday list for this region); check local holidays.';
+      await api.asUser().requestJira(route`/rest/api/3/issue/${i.key}/comment`, {
+        method: 'POST',
+        headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+        body: JSON.stringify(adfComment(`Clock started: ${event} on ${eventDate}. Due ${due} (${rule}, condition ${o.condition}${o.sub || ''}).${holidayNote}`)),
+      });
+      await api.asUser().requestJira(route`/rest/api/3/issue/${i.key}/properties/obligation`, {
+        method: 'PUT',
+        headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...o, clock: { eventDate, event, due } }),
+      });
+      results.push({ key: i.key, updated: true, due, rule, region, condition: `${o.condition}${o.sub || ''}` });
+    }
+    const missing = keys.filter((k) => !issues.some((i) => i.key === k));
+    return { eventDate, event, results, notFound: missing };
+  } catch (e) {
+    return { error: String(e.message || e) };
+  }
+}
+
+// ---------- draft-compliance-table (CREATE) ----------
+export async function draftComplianceTable(payload) {
+  try {
+    const year = new Date().getUTCFullYear();
+    const periodStart = /^\d{4}-\d{2}-\d{2}$/.test(payload.periodStart || '') ? payload.periodStart : `${year}-01-01`;
+    const periodEnd = /^\d{4}-\d{2}-\d{2}$/.test(payload.periodEnd || '') ? payload.periodEnd : `${year}-12-31`;
+    const approvals = await listApprovals();
+    const wanted = String(payload.approval || '');
+    const ref = approvalRef(wanted);
+    const approval = approvals.find((a) => (ref ? a.ref === ref : a.name.toLowerCase().includes(wanted.toLowerCase())));
+    if (!approval) return { error: `No approval matching "${wanted}". Approvals in the register: ${approvals.map((a) => a.name).join('; ')}` };
+    let spaceId = null;
+    let spaceNote;
+    if (payload.spaceKey) {
+      const sp = await listSpaces();
+      if (sp.error) spaceNote = sp.error;
+      else {
+        const s = sp.spaces.find((x) => x.key.toLowerCase() === String(payload.spaceKey).toLowerCase() || x.name.toLowerCase() === String(payload.spaceKey).toLowerCase());
+        if (s) spaceId = s.id;
+        else spaceNote = `No Confluence space "${payload.spaceKey}". Spaces: ${sp.spaces.map((x) => `${x.name} (${x.key})`).join(', ')}`;
+      }
+    }
+    const r = await draftTable({ approvalRef: approval.ref, periodStart, periodEnd, spaceId, site: '' });
+    // Compact list of every row grouped by draft status, so the agent can answer about any condition.
+    const byStatus = {};
+    for (const row of r.preview || []) (byStatus[row.status] ||= []).push(`${row.condition} (${row.keys})`);
+    const { preview, ...rest } = r;
+    return { ...rest, rowsByStatus: byStatus, spaceNote };
+  } catch (e) {
+    return { error: String(e.message || e) };
+  }
+}

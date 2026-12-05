@@ -1,0 +1,426 @@
+import React, { useEffect, useRef, useState } from 'react';
+import ForgeReconciler, {
+  Badge,
+  Box,
+  Button,
+  DynamicTable,
+  Heading,
+  Inline,
+  Link,
+  Lozenge,
+  ProgressBar,
+  RadioGroup,
+  SectionMessage,
+  Select,
+  Stack,
+  Text,
+  Textfield,
+} from '@forge/react';
+import { invoke } from '@forge/bridge';
+
+const ACTION_COLOR = {
+  limit: 'removed',
+  notify: 'inprogress',
+  submit: 'inprogress',
+  publish: 'new',
+  retain: 'default',
+  implement: 'success',
+  monitor: 'success',
+  prepare: 'moved',
+  comply_external: 'default',
+  other: 'default',
+};
+
+// Plain-language deadline rule, consistent with the timing class.
+const when = (i) => {
+  const p = i.period;
+  const t = i.trigger_event;
+  switch (i.timing) {
+    case 'after_event':
+      return [p && `within ${p}`, t && `after ${t}`].filter(Boolean).join(' ') || 'after an event';
+    case 'before_event':
+      return [p, t && `before ${t}`].filter(Boolean).join(' ') || 'before an event';
+    case 'before_commencement':
+      return `before ${t || 'commencement'}`;
+    case 'periodic':
+      return p || 'periodic';
+    case 'on_request':
+      return p ? `within ${p} of a request` : 'on request';
+    default:
+      return t ? `ongoing (${t})` : 'ongoing';
+  }
+};
+
+const Step = ({ n, title, children }) => (
+  <Stack space="space.100">
+    <Heading as="h3">
+      {n}. {title}
+    </Heading>
+    {children}
+  </Stack>
+);
+
+const Err = ({ msg }) =>
+  msg ? (
+    <SectionMessage appearance="error">
+      <Text>{msg}</Text>
+    </SectionMessage>
+  ) : null;
+
+
+const YEAR = new Date().getFullYear();
+
+const ComplianceTable = ({ refresh }) => {
+  const [approvals, setApprovals] = useState(null);
+  const [approval, setApproval] = useState(null);
+  const [spaces, setSpaces] = useState(null);
+  const [space, setSpace] = useState(null);
+  const [spaceError, setSpaceError] = useState(null);
+  const [start, setStart] = useState(`${YEAR}-01-01`);
+  const [end, setEnd] = useState(`${YEAR}-12-31`);
+  const [result, setResult] = useState(null);
+  const [busy, setBusy] = useState(null);
+  const [error, setError] = useState(null);
+
+  const load = async () => {
+    const a = await invoke('listApprovals');
+    if (a.error) return setError(a.error);
+    setError(null);
+    setApprovals(a.approvals);
+    if (a.approvals.length === 1) setApproval({ value: a.approvals[0].ref, label: a.approvals[0].name });
+    const sp = await invoke('listSpaces');
+    if (sp.error) setSpaceError(sp.error);
+    else setSpaces(sp.spaces);
+  };
+  useEffect(() => {
+    load();
+  }, [refresh]); // reloaded after a register is created in step 3
+
+  const run = async (publish) => {
+    setBusy(publish ? 'publish' : 'preview');
+    setError(null);
+    const r = await invoke('draftComplianceTable', { approvalRef: approval.value, periodStart: start, periodEnd: end, spaceId: publish ? space.value : null });
+    setBusy(null);
+    if (r.error && !r.rows) return setError(r.error);
+    if (r.error) setError(r.error);
+    setResult(r);
+  };
+
+  return (
+    <Step n={4} title="Draft the annual compliance table">
+      <Text>
+        One row per condition (one per lettered limit), as in the compliance reports operators publish. The status is a proposal from Jira data: work item status, attachments, linked items, comments. Review it before publishing.
+      </Text>
+      <Err msg={error} />
+      {approvals && approvals.length === 0 && <Text>No approval in the register yet: create one with steps 1 to 3.</Text>}
+      {approvals && approvals.length > 0 && (
+        <Select
+          placeholder="Approval"
+          value={approval}
+          options={approvals.map((a) => ({ value: a.ref, label: `${a.name} (${a.project})` }))}
+          onChange={setApproval}
+        />
+      )}
+      <Inline space="space.100">
+        <Textfield name="periodStart" defaultValue={start} onChange={(e) => setStart(e.target.value)} />
+        <Textfield name="periodEnd" defaultValue={end} onChange={(e) => setEnd(e.target.value)} />
+      </Inline>
+      {spaceError && <Text>{spaceError}</Text>}
+      {spaces && (
+        <Select placeholder="Confluence space for the draft" value={space} options={spaces.map((x) => ({ value: x.id, label: `${x.name} (${x.key})` }))} onChange={setSpace} />
+      )}
+      <Inline space="space.100">
+        <Button isDisabled={!approval || !!busy} onClick={() => run(false)}>
+          {busy === 'preview' ? 'Building…' : 'Preview'}
+        </Button>
+        <Button appearance="primary" isDisabled={!approval || !space || !!busy} onClick={() => run(true)}>
+          {busy === 'publish' ? 'Creating the page…' : 'Create the Confluence page'}
+        </Button>
+      </Inline>
+      {result && (
+        <Stack space="space.100">
+          <SectionMessage appearance="information">
+            <Text>
+              {result.rows} rows from {result.obligations} obligations, {result.periodStart} to {result.periodEnd}:{' '}
+              {Object.entries(result.counts)
+                .map(([k, v]) => `${v} ${k.toLowerCase()}`)
+                .join('; ')}
+              .
+            </Text>
+            {result.page && result.page.url && <Link href={result.page.url}>Open the draft in Confluence</Link>}
+          </SectionMessage>
+          <DynamicTable
+            rowsPerPage={10}
+            head={{ cells: [{ key: 'c', content: 'Condition' }, { key: 's', content: 'Draft status' }, { key: 'k', content: 'Work items' }] }}
+            rows={result.preview.map((r) => ({ key: r.condition, cells: [{ key: 'c', content: r.condition }, { key: 's', content: r.status }, { key: 'k', content: r.keys }] }))}
+          />
+        </Stack>
+      )}
+    </Step>
+  );
+};
+
+const App = () => {
+  const [source, setSource] = useState('sample');
+  const [issueKey, setIssueKey] = useState('');
+  const [attachments, setAttachments] = useState(null);
+  const [attachment, setAttachment] = useState(null);
+  const [doc, setDoc] = useState(null);
+  const [approvalName, setApprovalName] = useState('');
+  const [job, setJob] = useState(null);
+  const [status, setStatus] = useState(null);
+  const [projects, setProjects] = useState(null);
+  const [project, setProject] = useState(null);
+  const [plan, setPlan] = useState(null);
+  const [created, setCreated] = useState(null);
+  const [busy, setBusy] = useState(null);
+  const [error, setError] = useState(null);
+  const [registers, setRegisters] = useState(0);
+  const timer = useRef(null);
+
+  const call = async (name, payload, label) => {
+    setBusy(label);
+    setError(null);
+    const r = await invoke(name, payload);
+    setBusy(null);
+    if (r && r.error) {
+      setError(r.error);
+      return null;
+    }
+    return r;
+  };
+
+  useEffect(() => {
+    invoke('listProjects').then((r) => (r.error ? setError(r.error) : setProjects(r.projects)));
+    return () => clearTimeout(timer.current);
+  }, []);
+
+  const reset = () => {
+    setDoc(null);
+    setJob(null);
+    setStatus(null);
+    setPlan(null);
+    setCreated(null);
+  };
+
+  const findPdfs = async () => {
+    const r = await call('listPdfAttachments', { issueKey }, 'find');
+    if (r) {
+      setAttachments(r.attachments);
+      setAttachment(r.attachments.length === 1 ? { value: r.attachments[0].id, label: r.attachments[0].filename } : null);
+    }
+  };
+
+  const readDoc = async () => {
+    reset();
+    const filename = (attachments || []).find((a) => a.id === attachment?.value)?.filename;
+    const r = await call('readDocument', { source, attachmentId: attachment?.value, filename }, 'read');
+    if (r) {
+      setDoc(r);
+      setApprovalName(r.approval.name);
+    }
+  };
+
+  const poll = async (jobId) => {
+    const s = await invoke('jobStatus', { jobId });
+    if (s.error) return setError(s.error);
+    setStatus(s);
+    if (!s.complete) timer.current = setTimeout(() => poll(jobId), 3000);
+  };
+
+  const extract = async () => {
+    setStatus(null);
+    setPlan(null);
+    setCreated(null);
+    const r = await call('startExtraction', { docId: doc.docId, approvalName }, 'extract');
+    if (r) {
+      setJob(r);
+      poll(r.jobId);
+    }
+  };
+
+  const createRegister = async () => {
+    setCreated(null);
+    const p = await call('prepareRegister', { jobId: job.jobId, projectKey: project.value }, 'prepare');
+    if (!p) return;
+    setPlan(p);
+    const keys = [];
+    const errors = [];
+    const dropped = new Set();
+    for (let offset = 0; offset < p.toCreate; offset += 20) {
+      setBusy(`create ${offset}`);
+      const r = await invoke('createBatch', { jobId: job.jobId, offset });
+      if (r.error) {
+        errors.push(r.error);
+        break;
+      }
+      keys.push(...r.created);
+      errors.push(...r.errors);
+      (r.dropped || []).forEach((f) => dropped.add(f));
+      setCreated({ keys: [...keys], errors: [...errors], dropped: [...dropped] });
+    }
+    setBusy(null);
+    setCreated({ keys, errors, dropped: [...dropped] });
+    setRegisters((n) => n + 1);
+  };
+
+  const items = status?.items || [];
+  const counts = items.reduce((m, i) => ({ ...m, [i.action]: (m[i.action] || 0) + 1 }), {});
+  const extracting = job && status && !status.complete;
+  const jql = plan ? `project = "${plan.projectKey}" AND obligationKind = "obligation" ORDER BY duedate ASC, created ASC` : '';
+
+  return (
+    <Stack space="space.300">
+      <Stack space="space.050">
+        <Text>
+          Turn an environmental approval into one Jira work item per obligation, each with the quoted clause, its page, its deadline rule and who receives it.
+        </Text>
+      </Stack>
+      <Err msg={error} />
+
+      <Step n={1} title="Choose the approval">
+        <RadioGroup
+          name="source"
+          value={source}
+          onChange={(e) => {
+            setSource(e.target.value);
+            reset();
+          }}
+          options={[
+            { value: 'sample', label: 'Sample: Narrabri Stage 3 coal mine extension, EPBC 2019/8427 (public PDF, 25 pages)' },
+            { value: 'attachment', label: 'A PDF attached to one of your work items' },
+          ]}
+        />
+        {source === 'attachment' && (
+          <Inline space="space.100" alignBlock="end">
+            <Textfield name="issueKey" placeholder="Work item key, e.g. ENV-12" onChange={(e) => setIssueKey(e.target.value)} />
+            <Button isDisabled={!issueKey || !!busy} onClick={findPdfs}>
+              Find PDFs
+            </Button>
+          </Inline>
+        )}
+        {source === 'attachment' && attachments && attachments.length === 0 && <Text>No PDF attached to {issueKey}.</Text>}
+        {source === 'attachment' && attachments && attachments.length > 0 && (
+          <Select
+            placeholder="Choose the approval PDF"
+            value={attachment}
+            options={attachments.map((a) => ({ value: a.id, label: `${a.filename} (${Math.round(a.size / 1024)} KB)` }))}
+            onChange={setAttachment}
+          />
+        )}
+        <Box>
+          <Button appearance="primary" isDisabled={!!busy || (source === 'attachment' && !attachment)} onClick={readDoc}>
+            {busy === 'read' ? 'Reading the PDF…' : 'Read the conditions'}
+          </Button>
+        </Box>
+      </Step>
+
+      {doc && (
+        <Step n={2} title="Extract the obligations">
+          <SectionMessage appearance={doc.warnings.length ? 'warning' : 'information'}>
+            <Text>
+              {doc.scheme === 'blocks' ? `Read ${doc.count} text blocks` : `Found ${doc.count} numbered conditions`}{doc.totalPages ? ` on pages ${doc.firstPage} to ${doc.lastPage} of ${doc.totalPages}` : ''}, read in {Math.round(doc.ms / 100) / 10} s, without AI.
+            </Text>
+            {doc.note && <Text>{doc.note}</Text>}
+            {doc.warnings.map((w) => (
+              <Text key={w}>{w}</Text>
+            ))}
+          </SectionMessage>
+          <Textfield name="approvalName" defaultValue={doc.approval.name} onChange={(e) => setApprovalName(e.target.value)} />
+          <Box>
+            <Button appearance="primary" isDisabled={!!busy || extracting} onClick={extract}>
+              {busy === 'extract' ? 'Starting…' : `Extract obligations from ${doc.count} ${doc.scheme === 'blocks' ? 'text blocks' : 'conditions'}`}
+            </Button>
+          </Box>
+          {job && status && (
+            <Stack space="space.050">
+              <ProgressBar value={status.chunksDone / status.chunksTotal} />
+              <Text>
+                {status.complete
+                  ? `Done: ${items.length} obligations in ${status.seconds} s (${status.model}, ${status.tokens.toLocaleString()} tokens).`
+                  : `Reading conditions in ${status.chunksTotal} parallel batches: ${status.chunksDone} done…`}
+              </Text>
+              {status.failedRefs.length > 0 && <Text>Could not read conditions {status.failedRefs.join(', ')}: add them by hand.</Text>}
+            </Stack>
+          )}
+        </Step>
+      )}
+
+      {status && status.complete && (
+        <Step n={3} title="Review, then create the work items">
+          <Inline space="space.100" shouldWrap>
+            {Object.entries(counts).map(([a, n]) => (
+              <Inline key={a} space="space.050" alignBlock="center">
+                <Lozenge appearance={ACTION_COLOR[a]}>{a.replace('_', ' ')}</Lozenge>
+                <Badge>{n}</Badge>
+              </Inline>
+            ))}
+          </Inline>
+          <DynamicTable
+            rowsPerPage={15}
+            head={{
+              cells: [
+                { key: 'c', content: 'Cond.' },
+                { key: 'a', content: 'Action' },
+                { key: 's', content: 'Obligation' },
+                { key: 'w', content: 'When' },
+                { key: 'r', content: 'To' },
+              ],
+            }}
+            rows={items.map((i, n) => ({
+              key: `r${n}`,
+              cells: [
+                { key: 'c', content: `${i.ref}${i.sub}` },
+                { key: 'a', content: <Lozenge appearance={ACTION_COLOR[i.action]}>{i.action.replace('_', ' ')}</Lozenge> },
+                { key: 's', content: i.summary },
+                { key: 'w', content: when(i) },
+                { key: 'r', content: i.recipient === 'none' ? '' : i.recipient },
+              ],
+            }))}
+          />
+          {projects && projects.length === 0 && <Text>No Jira project on this site: create one first.</Text>}
+          {projects && projects.length > 0 && (
+            <Select
+              placeholder="Project for the register"
+              value={project}
+              options={projects.map((p) => ({ label: `${p.name} (${p.key})`, value: p.key }))}
+              onChange={setProject}
+            />
+          )}
+          <Box>
+            <Button appearance="primary" isDisabled={!project || !!busy} onClick={createRegister}>
+              {busy && busy.startsWith('create') ? `Creating work items… ${created ? created.keys.length : 0}` : busy === 'prepare' ? 'Checking the project…' : `Create ${items.length} work items`}
+            </Button>
+          </Box>
+          {plan && created && !busy && (
+            <SectionMessage appearance={created.errors.length || (created.dropped && created.dropped.length) ? 'warning' : 'success'}>
+              <Text>
+                Created {created.keys.length} work items in {plan.projectKey}
+                {plan.parentKey ? ` under ${plan.parentKey}` : ''}
+                {plan.alreadyThere ? `; ${plan.alreadyThere} were already in the register and were skipped` : ''}.
+              </Text>
+              {created.dropped && created.dropped.length > 0 && (
+                <Text>
+                  This project does not accept {created.dropped.join(' and ')} when a work item is created: those fields were left empty. The deadline rule is still in each description.
+                </Text>
+              )}
+              {created.errors.length > 5 && <Text>{created.errors.length} work items were refused; the first 5 reasons:</Text>}
+              {created.errors.slice(0, 5).map((e) => (
+                <Text key={e}>{e}</Text>
+              ))}
+              <Link href={`/issues/?jql=${encodeURIComponent(jql)}`}>Open the register</Link>
+            </SectionMessage>
+          )}
+        </Step>
+      )}
+
+      <ComplianceTable refresh={registers} />
+    </Stack>
+  );
+};
+
+ForgeReconciler.render(
+  <React.StrictMode>
+    <App />
+  </React.StrictMode>
+);
