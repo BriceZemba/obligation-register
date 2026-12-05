@@ -195,3 +195,23 @@ function finish(conds) {
   for (const c of conds) c.text = c.text.replace(/[ \t]+/g, ' ').trim();
   return conds;
 }
+
+// Pages with (almost) no text in a PDF that has text elsewhere: scanned images inside a text PDF.
+// Conditions on those pages cannot be read without OCR. Returns 1-based page numbers.
+export function pagesWithoutText(pages, minChars = 40) {
+  const lengths = (pages || []).map((p) => String(p || '').replace(/\s+/g, '').length);
+  if (!lengths.some((n) => n >= minChars)) return [];
+  return lengths.map((n, i) => (n < minChars ? i + 1 : null)).filter(Boolean);
+}
+
+// "3", "3 and 5", "3 to 7, 9": short list of page numbers for a message.
+export function pageList(nums) {
+  const runs = [];
+  for (const n of nums) {
+    const last = runs[runs.length - 1];
+    if (last && n === last[1] + 1) last[1] = n;
+    else runs.push([n, n]);
+  }
+  const parts = runs.map(([a, b]) => (a === b ? `${a}` : b === a + 1 ? `${a}, ${b}` : `${a} to ${b}`));
+  return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}` : parts[0] || '';
+}

@@ -5,7 +5,7 @@ import api, { route } from '@forge/api';
 import { Queue } from '@forge/events';
 import { kvs } from '@forge/kvs';
 import { extractText, getDocumentProxy } from 'unpdf';
-import { segmentReport } from './lib/segment';
+import { segmentReport, pagesWithoutText, pageList } from './lib/segment';
 import { extractChunk, pickModel } from './lib/extract';
 import { guessApproval, issueFields, obligationProperty } from './lib/register';
 import { refNumber } from './lib/compliance';
@@ -107,11 +107,16 @@ resolver.define('readDocument', wrap(async ({ payload }) => {
     const chars = pages ? pages.join('').trim().length : 0;
     return {
       error: chars < 200
-        ? 'No text found in this PDF. It may be a scanned image; this version reads text PDFs only.'
+        ? 'No text found in this PDF: it is probably a scanned image. This app reads the text layer of a PDF and does not run OCR. Make a searchable copy first (for example Adobe Acrobat: Scan & OCR, or the free OCRmyPDF), attach it to the work item, then read it again.'
         : 'No conditions found in this PDF.',
     };
   }
   const warnings = [...segNotes];
+  const blank = pagesWithoutText(pages);
+  if (blank.length) {
+    const which = `${blank.length === 1 ? 'Page' : 'Pages'} ${pageList(blank)} of ${pages.length}`;
+    warnings.push(`${which} ${blank.length === 1 ? 'has' : 'have'} no text: probably scanned. A cover page or a map does not matter; conditions printed on ${blank.length === 1 ? 'this page' : 'these pages'} are not read. To read them, make a searchable copy with OCR (for example Adobe Acrobat: Scan & OCR, or the free OCRmyPDF) and attach it instead.`);
+  }
   for (const c of conditions) {
     if (c.text.length > 8000) warnings.push(`Condition ${c.ref} is unusually long (${c.text.length} characters): the numbering after it may not have been recognised (table layout or scanned pages).`);
   }
