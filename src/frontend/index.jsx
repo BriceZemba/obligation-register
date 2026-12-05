@@ -6,6 +6,7 @@ import ForgeReconciler, {
   DynamicTable,
   Heading,
   Inline,
+  Label,
   Link,
   Lozenge,
   ProgressBar,
@@ -121,9 +122,15 @@ const ComplianceTable = ({ refresh }) => {
           onChange={setApproval}
         />
       )}
-      <Inline space="space.100">
-        <Textfield name="periodStart" defaultValue={start} onChange={(e) => setStart(e.target.value)} />
-        <Textfield name="periodEnd" defaultValue={end} onChange={(e) => setEnd(e.target.value)} />
+      <Inline space="space.200">
+        <Stack space="space.050">
+          <Label labelFor="periodStart">Reporting period from (YYYY-MM-DD)</Label>
+          <Textfield id="periodStart" name="periodStart" defaultValue={start} onChange={(e) => setStart(e.target.value)} />
+        </Stack>
+        <Stack space="space.050">
+          <Label labelFor="periodEnd">to (YYYY-MM-DD)</Label>
+          <Textfield id="periodEnd" name="periodEnd" defaultValue={end} onChange={(e) => setEnd(e.target.value)} />
+        </Stack>
       </Inline>
       {spaceError && <Text>{spaceError}</Text>}
       {spaces && (
