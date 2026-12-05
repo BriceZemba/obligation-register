@@ -1,7 +1,7 @@
 // Draft the annual compliance table from the Jira register and publish it as a Confluence page.
 // Used by the global page (resolvers) and by the Rovo agent (action).
 import api, { route } from '@forge/api';
-import { buildRows, pageStorage, summarise, STATUS } from './lib/compliance';
+import { buildRows, pageStorage, summarise, toConfirm, STATUS } from './lib/compliance';
 
 const json = { Accept: 'application/json', 'Content-Type': 'application/json' };
 
@@ -84,6 +84,7 @@ export async function draftTable({ approvalRef, periodStart, periodEnd, spaceId,
     obligations: issues.length,
     counts: Object.fromEntries(Object.entries(counts).map(([k, v]) => [STATUS[k].label, v])),
     preview: rows.map((r) => ({ condition: r.condition, status: STATUS[r.status].label, keys: r.items.map((i) => i.key).join(', ') })),
+    toConfirm: toConfirm(rows),
   };
   if (!spaceId) return result;
   const title = `Compliance table draft: ${approval.ref || approval.name}, ${periodStart} to ${periodEnd} (${generatedAt})`.slice(0, 250);

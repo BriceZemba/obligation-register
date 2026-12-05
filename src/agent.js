@@ -215,8 +215,10 @@ export async function draftComplianceTable(payload) {
     // Compact list of every row grouped by draft status, so the agent can answer about any condition.
     const byStatus = {};
     for (const row of r.preview || []) (byStatus[row.status] ||= []).push(`${row.condition} (${row.keys})`);
-    const { preview, ...rest } = r;
-    return { ...rest, rowsByStatus: byStatus, spaceNote };
+    const { preview, toConfirm: confirm, ...rest } = r;
+    // Conditions proposed N/A only because no event is in Jira: the agent asks the user about each event.
+    const eventsToConfirm = (confirm || []).map((c) => `${c.condition}: ${c.events.join('; ') || 'event not named'}`);
+    return { ...rest, rowsByStatus: byStatus, eventsToConfirm, spaceNote };
   } catch (e) {
     return { error: String(e.message || e) };
   }

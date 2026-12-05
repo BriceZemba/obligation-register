@@ -49,6 +49,13 @@ export function buildRows(issues, periodEnd) {
     .sort((a, b) => refNumber(a.condition) - refNumber(b.condition));
 }
 
+// Rows proposed N/A only because no event is recorded in Jira, with the events to check.
+export function toConfirm(rows) {
+  return rows
+    .filter((r) => r.status === 'notTriggered')
+    .map((r) => ({ condition: r.condition, events: [...new Set(r.items.map((it) => it.o.trigger).filter(Boolean))] }));
+}
+
 export function summarise(rows) {
   const counts = {};
   for (const r of rows) counts[r.status] = (counts[r.status] || 0) + 1;
@@ -58,8 +65,8 @@ export function summarise(rows) {
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const lozenge = (status) => `<ac:structured-macro ac:name="status"><ac:parameter ac:name="colour">${STATUS[status].colour}</ac:parameter><ac:parameter ac:name="title">${esc(STATUS[status].label)}</ac:parameter></ac:structured-macro>`;
 
-function evidenceCell(row, site) {
-  return row.items
+function evidenceCell(row, site, periodStart, periodEnd) {
+  const items = row.items
     .map((it) => {
       const bits = [];
       bits.push(`<a href="${esc(site)}/browse/${esc(it.key)}">${esc(it.key)}</a> ${esc(it.statusName)}${it.resolved ? ` (${esc(it.resolved.slice(0, 10))})` : ''}${it.due ? `, due ${esc(it.due)}` : ''}`);
@@ -69,6 +76,9 @@ function evidenceCell(row, site) {
       return `<p>${bits.join('<br/>')}</p>`;
     })
     .join('');
+  if (row.status !== 'notTriggered') return items;
+  const events = [...new Set(row.items.map((it) => it.o.trigger).filter(Boolean))];
+  return `${items}<p><em>No event recorded in Jira${events.length ? ` (starts when: ${esc(events.join('; '))})` : ''}. Confirm it did not happen between ${esc(periodStart)} and ${esc(periodEnd)}. If it did, start the clock on the work item and add the evidence.</em></p>`;
 }
 
 function requirementCell(row) {
@@ -89,11 +99,11 @@ export function pageStorage({ approval, periodStart, periodEnd, rows, site, gene
   const body = rows
     .map(
       (r) =>
-        `<tr><td><p><strong>${esc(r.condition)}</strong></p>${r.page ? `<p>p. ${esc(r.page)}</p>` : ''}</td><td>${requirementCell(r)}</td><td>${lozenge(r.status)}</td><td>${evidenceCell(r, site)}</td></tr>`
+        `<tr><td><p><strong>${esc(r.condition)}</strong></p>${r.page ? `<p>p. ${esc(r.page)}</p>` : ''}</td><td>${requirementCell(r)}</td><td>${lozenge(r.status)}</td><td>${evidenceCell(r, site, periodStart, periodEnd)}</td></tr>`
     )
     .join('');
   return [
-    `<ac:structured-macro ac:name="info"><ac:rich-text-body><p>Draft generated from the Jira obligation register on ${esc(generatedAt)}. Statuses are proposals from Jira data (work item status, attachments, links, comments); they are not a declaration of compliance. Review every row against the evidence before publishing.</p></ac:rich-text-body></ac:structured-macro>`,
+    `<ac:structured-macro ac:name="info"><ac:rich-text-body><p>Draft generated from the Jira obligation register on ${esc(generatedAt)}. Statuses are proposals from Jira data (work item status, attachments, links, comments); they are not a declaration of compliance. Review every row against the evidence before publishing.${counts.notTriggered ? ` ${counts.notTriggered} row${counts.notTriggered > 1 ? 's are' : ' is'} N/A only because no event is recorded in Jira: confirm that each event did not happen in the period.` : ''}</p></ac:rich-text-body></ac:structured-macro>`,
     `<p><strong>Approval:</strong> ${esc(approval.name)}<br/><strong>Reporting period:</strong> ${esc(periodStart)} to ${esc(periodEnd)}<br/><strong>Rows:</strong> ${rows.length} (one per condition; numeric limits one per lettered limit)</p>`,
     `<ul>${summary}</ul>`,
     `<table><tbody><tr><th><p>Condition</p></th><th><p>Requirement</p></th><th><p>Compliance status (draft)</p></th><th><p>Evidence / comments</p></th></tr>${body}</tbody></table>`,

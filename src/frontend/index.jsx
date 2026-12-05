@@ -156,6 +156,11 @@ const ComplianceTable = ({ refresh }) => {
                 .join('; ')}
               .
             </Text>
+            {result.toConfirm && result.toConfirm.length > 0 && (
+              <Text>
+                {`${result.toConfirm.length} of them ${result.toConfirm.length > 1 ? 'are' : 'is'} N/A only because no event is recorded in Jira (conditions ${result.toConfirm.map((c) => c.condition).join(', ')}). Check that these events did not happen in the period; for one that did, start its clock and draft again.`}
+              </Text>
+            )}
             {result.page && result.page.url && <Link href={result.page.url}>Open the draft in Confluence</Link>}
           </SectionMessage>
           <DynamicTable
@@ -275,6 +280,11 @@ const App = () => {
 
   const items = status?.items || [];
   const counts = items.reduce((m, i) => ({ ...m, [i.action]: (m[i.action] || 0) + 1 }), {});
+  const quoteStats = {
+    checked: items.filter((i) => i.quoteCheck === 'found' || i.quoteCheck === 'notFound').length,
+    found: items.filter((i) => i.quoteCheck === 'found').length,
+    notFound: items.filter((i) => i.quoteCheck === 'notFound').length,
+  };
   const extracting = job && status && !status.complete;
   const jql = plan ? `project = "${plan.projectKey}" AND obligationKind = "obligation" ORDER BY duedate ASC, created ASC` : '';
 
@@ -382,6 +392,13 @@ const App = () => {
               </Inline>
             ))}
           </Inline>
+          {quoteStats.checked > 0 && (
+            <Text>
+              {quoteStats.notFound === 0
+                ? `Every quote (${quoteStats.found} of ${quoteStats.checked}) was found word for word in its condition.`
+                : `${quoteStats.found} of ${quoteStats.checked} quotes were found word for word in their condition. ${quoteStats.notFound} were not: they are marked "quote?" in the table and get the label quote-not-found.`}
+            </Text>
+          )}
           <Text>Check a few rows in the table below against the approval, then choose a project and create the work items.</Text>
           {projects && projects.length === 0 && <Text>No Jira project on this site: create one first.</Text>}
           {projects && projects.length > 0 && (
@@ -432,7 +449,7 @@ const App = () => {
             rows={items.map((i, n) => ({
               key: `r${n}`,
               cells: [
-                { key: 'c', content: `${i.ref}${i.sub}` },
+                { key: 'c', content: i.quoteCheck === 'notFound' ? <Inline space="space.050"><Text>{`${i.ref}${i.sub}`}</Text><Lozenge appearance="moved">quote?</Lozenge></Inline> : `${i.ref}${i.sub}` },
                 { key: 'p', content: i.page ? String(i.page) : '' },
                 { key: 'a', content: <Lozenge appearance={ACTION_COLOR[i.action]}>{i.action.replace('_', ' ')}</Lozenge> },
                 { key: 's', content: i.summary },
