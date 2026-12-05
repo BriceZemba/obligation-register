@@ -1,8 +1,9 @@
 // Public holidays that are not business days, for deadline arithmetic. Pure functions.
 // EPBC approvals define a business day as a day that is not a Saturday, Sunday or public holiday
 // in the State or Territory of the action. Built in: national holidays (region "AU") and the
-// extra holidays of New South Wales ("AU-NSW") and the Australian Capital Territory ("AU-ACT").
-// Other regions fall back to weekends only, and the app says so.
+// extra holidays of New South Wales ("AU-NSW") and the Australian Capital Territory ("AU-ACT");
+// bank holidays of England and Wales ("UK", the permits of the Environment Agency and of Natural
+// Resources Wales). Other regions fall back to weekends only, and the app says so.
 
 const iso = (d) => d.toISOString().slice(0, 10);
 const day = (y, m, d) => new Date(Date.UTC(y, m - 1, d));
@@ -13,6 +14,12 @@ function nthMonday(y, m, n) {
   const first = day(y, m, 1);
   const offset = (8 - first.getUTCDay()) % 7; // days to the first Monday
   return addDays(first, offset + 7 * (n - 1));
+}
+
+// Last Monday of a month.
+function lastMonday(y, m) {
+  const last = day(y, m + 1, 0);
+  return addDays(last, -((last.getUTCDay() + 6) % 7));
 }
 
 // First Monday on or after a date.
@@ -39,13 +46,54 @@ function easter(y) {
   return day(y, month, dd);
 }
 
+// Christmas and Boxing Day with their substitute days (same rule in Australia and the UK).
+function christmas(year, add) {
+  const xmas = day(year, 12, 25);
+  const wd = xmas.getUTCDay();
+  add(xmas);
+  add(day(year, 12, 26));
+  if (wd === 6) {
+    // Sat: Christmas on Mon 27, Boxing Day (Sunday) on Tue 28
+    add(day(year, 12, 27));
+    add(day(year, 12, 28));
+  }
+  if (wd === 0) add(day(year, 12, 27)); // Sun: Boxing Mon 26, Christmas Tue 27
+  if (wd === 5) add(day(year, 12, 28)); // Fri: Boxing Sat, Mon 28
+}
+
 // A holiday on a weekend moves to the next Monday.
 function observed(d) {
   const wd = d.getUTCDay();
   return wd === 6 ? addDays(d, 2) : wd === 0 ? addDays(d, 1) : d;
 }
 
-export const REGIONS = { AU: 'Australia (national holidays only; state holidays not included)','AU-NSW': 'New South Wales', 'AU-ACT': 'Australian Capital Territory' };
+export const REGIONS = {
+  AU: 'Australia (national holidays only; state holidays not included)',
+  'AU-NSW': 'New South Wales',
+  'AU-ACT': 'Australian Capital Territory',
+  UK: 'England and Wales (bank holidays)',
+};
+
+// Bank holidays of England and Wales: computed rules, plus the days moved or added by proclamation.
+const UK_MOVED = {
+  2002: { spring: [6, 4], extra: [[6, 3]] }, // Golden Jubilee
+  2012: { spring: [6, 4], extra: [[6, 5]] }, // Diamond Jubilee
+  2020: { earlyMay: [5, 8] }, // VE Day 75th anniversary
+  2022: { spring: [6, 2], extra: [[6, 3], [9, 19]] }, // Platinum Jubilee; State Funeral of Queen Elizabeth II
+};
+const UK_EXTRA = { 1999: [[12, 31]], 2011: [[4, 29]], 2023: [[5, 8]] }; // Millennium; Royal Wedding; Coronation
+
+function ukBankHolidays(year, add) {
+  add(observed(day(year, 1, 1))); // New Year's Day, or the Monday after
+  const e = easter(year);
+  add(addDays(e, -2)); // Good Friday
+  add(addDays(e, 1)); // Easter Monday
+  const moved = UK_MOVED[year] || {};
+  add(moved.earlyMay ? day(year, ...moved.earlyMay) : nthMonday(year, 5, 1)); // Early May
+  add(moved.spring ? day(year, ...moved.spring) : lastMonday(year, 5)); // Spring
+  add(lastMonday(year, 8)); // Summer
+  for (const [m, d] of [...(moved.extra || []), ...(UK_EXTRA[year] || [])]) add(day(year, m, d));
+}
 
 const cache = new Map();
 
@@ -53,6 +101,12 @@ export function holidays(year, region = 'AU') {
   const key = `${year}|${region}`;
   if (cache.has(key)) return cache.get(key);
   const set = new Set();
+  if (region === 'UK') {
+    ukBankHolidays(year, (d) => set.add(iso(d)));
+    christmas(year, (d) => set.add(iso(d)));
+    cache.set(key, set);
+    return set;
+  }
   if (!String(region).startsWith('AU')) {
     cache.set(key, set);
     return set;
@@ -67,18 +121,7 @@ export function holidays(year, region = 'AU') {
   add(addDays(e, -2)); // Good Friday
   add(addDays(e, 1)); // Easter Monday
   add(day(year, 4, 25)); // Anzac Day
-  // Christmas and Boxing Day with their substitute days.
-  const xmas = day(year, 12, 25);
-  const wd = xmas.getUTCDay();
-  add(xmas);
-  add(day(year, 12, 26));
-  if (wd === 6) {
-    // Sat: Christmas on Mon 27, Boxing Day (Sunday) on Tue 28
-    add(day(year, 12, 27));
-    add(day(year, 12, 28));
-  }
-  if (wd === 0) add(day(year, 12, 27)); // Sun: Boxing Mon 26, Christmas Tue 27
-  if (wd === 5) add(day(year, 12, 28)); // Fri: Boxing Sat, Mon 28
+  christmas(year, add);
   if (year === 2022) add(day(2022, 9, 22)); // National Day of Mourning
   // States and territories.
   if (region === 'AU-NSW' || region === 'AU-ACT') {

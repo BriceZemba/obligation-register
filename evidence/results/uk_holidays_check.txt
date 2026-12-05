@@ -1,0 +1,5 @@
+England and Wales bank holidays, 2021 to 2029: 75 in the GOV.UK list
+Computed by the app and in the official list: 75 of 75
+In the official list, not computed: 0 []
+Computed, not in the official list, on a weekday: 0 []
+Computed, not in the official list, on a weekend (no effect on business days): 6
