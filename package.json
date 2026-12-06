@@ -4,6 +4,9 @@
   "private": true,
   "description": "Obligation register: approval PDF to Jira work items, one per obligation",
   "main": "src/index.js",
+  "scripts": {
+    "test": "node --no-warnings --test"
+  },
   "license": "UNLICENSED",
   "dependencies": {
     "@forge/api": "^8.5.1",

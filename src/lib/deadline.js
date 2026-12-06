@@ -26,7 +26,14 @@ export function shiftDate(eventDate, period, sign = 1, region = 'AU') {
   const d = new Date(`${eventDate}T00:00:00Z`);
   if (Number.isNaN(d.getTime())) return null;
   if (p.unit === 'day') d.setUTCDate(d.getUTCDate() + sign * p.n);
-  else if (p.unit === 'month') d.setUTCMonth(d.getUTCMonth() + sign * p.n);
+  else if (p.unit === 'month') {
+    // "1 month" after 31 January is 28 (or 29) February, not 3 March: keep the day, capped at the month's last day.
+    const day = d.getUTCDate();
+    d.setUTCDate(1);
+    d.setUTCMonth(d.getUTCMonth() + sign * p.n);
+    const last = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
+    d.setUTCDate(Math.min(day, last));
+  }
   else {
     let left = p.n;
     while (left > 0) {

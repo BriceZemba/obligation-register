@@ -18,7 +18,7 @@
 
 | Criterion | Where to look |
 |---|---|
-| Technological implementation | [`manifest.yml`](manifest.yml) (global page, queue and consumer, LLM, entity property with 8 JQL aliases, Rovo agent and actions), [`src/lib/`](src/lib) (condition reader, deadlines, holidays, quote check, compliance statuses: pure functions), [How Atlassian is used](#how-atlassian-is-used) |
+| Technological implementation | [`manifest.yml`](manifest.yml) (global page, queue and consumer, LLM, entity property with 8 JQL aliases, Rovo agent and actions), [`src/lib/`](src/lib) (condition reader, deadlines, holidays, quote check, compliance statuses: pure functions, covered by 36 unit tests, `npm test`), [How Atlassian is used](#how-atlassian-is-used) |
 | Design | [See it work](#see-it-work), the four numbered steps of the app page, [the agent's guardrails](#what-it-will-not-do) |
 | Potential impact | [The problem](#the-problem): all 5 failures of a 2024 government audit were missed deadlines; the app is checked against the tables operators publish |
 | Innovation | [Deadlines that start with an event](#how-it-works): the clock starts when the event is recorded, and the draft table says which conditions still wait for one |
@@ -133,6 +133,7 @@ Every number below comes from a script or a read-back of Jira and Confluence thr
 | Bank holidays of England and Wales against the official GOV.UK list, 2021 to 2029 | **75 of 75** computed, none added on a weekday ([output](evidence/results/uk_holidays_check.txt)) | `node evidence/uk_holidays_check.mjs .` |
 | Condition reader, no AI, on 6 permits from 2 countries | Narrabri 52/52, Vickery 37/37, Narrabri 2009 14/14, Tarrawonga 38/38, and two UK Environment Agency permits 48/48 and 52/52 (`1.1.1` numbering) | `node evidence/segment_check.mjs . approval.pdf` |
 | Second permit against the operator's published compliance table (Vickery, EPBC 2016/7649, report for 2025) | **37 of 37** conditions have work items (62 in all). With no event recorded yet, the draft proposes "Not triggered (N/A)" for **13 of the 15** conditions the operator marked Not applicable. It also proposes N/A for 10 conditions the operator reports Compliant: their event happened in 2025, and the app only learns that when someone starts the clock ([output](evidence/results/vickery_vs_operator_table.txt)) | `node evidence/vickery_operator_check.mjs . report.pdf` |
+| Unit tests of the pure functions (condition reader, quote check, deadlines, public holidays, due dates, compliance statuses) | **36 of 36** pass; one test compares the England and Wales holidays with the GOV.UK file | `npm test` |
 | End to end in Forge, Narrabri sample | 25-page PDF read in about 6 s, **99 obligations** extracted in 31.6 s, 99 work items created under one parent | Live run |
 | End to end in Forge, a UK permit attached to a work item | 48 conditions, 70 obligations in 25.5 s, 70 work items. `obligationCondition = "4.3.4"` returns "notify the Environment Agency ... within 14 days" | Live run |
 | End to end on an unseen PDF in a team-managed project | Narrabri 2009 variation (scanned cover page): 14 conditions in 3.4 s, 41 obligations in 27.4 s, 41 work items under the project's own parent type | Live run |
@@ -173,6 +174,7 @@ src/lib/              pure functions: condition reader, extraction, quote check,
                       deadlines, public holidays, compliance statuses
 src/frontend/         UI Kit page
 resource/agent/       agent prompt
+test/                 unit tests (node:test), run with npm test
 evidence/             scripts and outputs behind every number above
 docs/img/             screenshots
 ```
@@ -193,6 +195,7 @@ Rovo must be enabled on the site for the agent.
 Re-run the checks from the repository root (no Atlassian account needed):
 
 ```sh
+npm test
 node evidence/quote_check.mjs .
 node evidence/uk_holidays_check.mjs .
 node evidence/deadline_check.mjs .
