@@ -27,9 +27,11 @@ const FAMILIES = [
 // Events specific enough to search on their own word.
 const ALONE = new Set(['incident', 'exceedance', 'non-compliance']);
 const FORM = new Map(FAMILIES.flatMap((f) => f.map((w) => [w, f])));
-// Words that carry no meaning about which event it is.
+// Words that carry no meaning about which event it is. Generic nouns ("completion of the Action")
+// are here too: on a real site they match unrelated pages.
 const STOP = new Set(
-  'the a an of to by for from in on under with and or is are be being been was were made each any this that these those its their his her date written formally becoming aware receiving required detecting detected identified final version revised condition conditions'.split(' ')
+  ('the a an of to by for from in on under with and or is are be being been was were made each any this that these those its their his her date written formally becoming aware receiving required detecting detected identified final version revised condition conditions ' +
+    'action actions activity activities item items matter matters thing things work works task tasks measure measures step steps').split(' ')
 );
 
 // Words and codes; a code with digits ("B39-B54") is never a search term, but it ends a name.

@@ -23,6 +23,8 @@ test('specific events are searched alone; vague triggers are not searched', () =
   assert.deepEqual(eventTerms('becoming aware of the incident or non-compliance').about, []);
   assert.equal(eventTerms('date of this approval'), null);
   assert.equal(eventTerms('end of March each year'), null);
+  // "Action" is too generic: on the demo site it matched unrelated Confluence pages.
+  assert.equal(eventTerms('completion of the Action'), null);
   assert.equal(eventTerms(''), null);
 });
 

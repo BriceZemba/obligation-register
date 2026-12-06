@@ -3,7 +3,7 @@ Documents of the period: 13 operator comments that mention 2025 (of 37).
 Event happened: a sign is shown for 7 of 10 [3, 4, 6, 7, 17, 18, 37]
   no sign: [20, 23, 36]
 Event did not happen: a sign is shown for 0 of 13 [] (to be dismissed by the user)
-Conditions whose triggers give no search terms: [22, 24]
+Conditions whose triggers give no search terms: [22, 23, 24, 35]
   condition 3 (Compliant): signs in the comments of conditions [4]
   condition 4 (Compliant): signs in the comments of conditions [4]
   condition 6 (Compliant): signs in the comments of conditions [5, 27]
