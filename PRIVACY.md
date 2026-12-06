@@ -1,6 +1,6 @@
 # Privacy policy: Obligation Register for Jira
 
-Last updated: 5 December 2026
+Last updated: 6 December 2026
 
 Obligation Register for Jira is a Forge app. It runs on Atlassian's platform, inside the Jira and Confluence site where it is installed. This page explains what it reads, what it keeps and where data goes.
 
@@ -8,6 +8,7 @@ Obligation Register for Jira is a Forge app. It runs on Atlassian's platform, in
 
 - **The approval PDF you choose:** either the bundled public sample, downloaded from `whitehavencoal.com.au`, or a PDF attached to a Jira work item that you select.
 - **The work items of the register:** their summary, status, due date, assignee, attachments, links, comments and the app's `obligation` entity property. These are read to answer the Rovo agent and to draft the compliance table.
+- **Work items and Confluence pages of the reporting period that mention an event:** when you draft the compliance table, the app searches them for signs that an event of an N/A condition happened. It shows the key or title, the date and a link, and stores nothing from them.
 
 Every Jira and Confluence call runs as the signed-in user (`asUser`). The app and the agent see only what that user can already see.
 

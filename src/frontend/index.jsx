@@ -161,6 +161,21 @@ const ComplianceTable = ({ refresh }) => {
                 {`${result.toConfirm.length} of them ${result.toConfirm.length > 1 ? 'are' : 'is'} N/A only because no event is recorded in Jira (conditions ${result.toConfirm.map((c) => c.condition).join(', ')}). Check that these events did not happen in the period; for one that did, start its clock and draft again.`}
               </Text>
             )}
+            {result.toConfirm &&
+              result.toConfirm
+                .filter((c) => c.signs && c.signs.length)
+                .map((c) => (
+                  <Text key={`sign-${c.condition}`}>
+                    {`Condition ${c.condition}, possible sign of the event in the period: `}
+                    {c.signs.map((x, i) => (
+                      <React.Fragment key={`${c.condition}-${i}`}>
+                        {i > 0 ? '; ' : ''}
+                        {x.source === 'Jira' ? <Link href={`/browse/${x.key}`}>{x.key}</Link> : x.url ? <Link href={x.url}>{x.title}</Link> : x.title}
+                        {x.source === 'Jira' ? ` "${x.title}" (${x.date})` : ` (Confluence, ${x.date})`}
+                      </React.Fragment>
+                    ))}
+                  </Text>
+                ))}
             {result.page && result.page.url && <Link href={result.page.url}>Open the draft in Confluence</Link>}
           </SectionMessage>
           <DynamicTable

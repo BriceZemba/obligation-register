@@ -217,7 +217,8 @@ export async function draftComplianceTable(payload) {
     for (const row of r.preview || []) (byStatus[row.status] ||= []).push(`${row.condition} (${row.keys})`);
     const { preview, toConfirm: confirm, ...rest } = r;
     // Conditions proposed N/A only because no event is in Jira: the agent asks the user about each event.
-    const eventsToConfirm = (confirm || []).map((c) => `${c.condition}: ${c.events.join('; ') || 'event not named'}`);
+    const sign = (x) => (x.source === 'Jira' ? `${x.key} "${x.title}" (${x.date})` : `Confluence page "${x.title}" (${x.date})`);
+    const eventsToConfirm = (confirm || []).map((c) => `${c.condition}: ${c.events.join('; ') || 'event not named'}${c.signs?.length ? `. Possible sign in the period: ${c.signs.map(sign).join('; ')}` : ''}`);
     return { ...rest, rowsByStatus: byStatus, eventsToConfirm, spaceNote };
   } catch (e) {
     return { error: String(e.message || e) };

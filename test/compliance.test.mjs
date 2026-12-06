@@ -42,7 +42,7 @@ test('one row per condition, with the worst status of its obligations', () => {
   );
   assert.deepEqual(rows.map((r) => [r.condition, r.status]), [['1', 'notTriggered'], ['3', 'overdue']]);
   assert.deepEqual(summarise(rows), { notTriggered: 1, overdue: 1 });
-  assert.deepEqual(toConfirm(rows), [{ condition: '1', events: ['commencement'] }]);
+  assert.deepEqual(toConfirm(rows), [{ condition: '1', events: ['commencement'], signs: [] }]);
 });
 
 test('the Confluence page escapes text and says it is a draft', () => {
@@ -51,4 +51,13 @@ test('the Confluence page escapes text and says it is a draft', () => {
   assert.match(html, /limit &lt;5 mg\/L &amp; report/);
   assert.match(html, /Test &lt;mine&gt;/);
   assert.match(html, /not a declaration of compliance/);
+});
+
+test('a sign found in the period is shown on the N/A row, as a hint to check', () => {
+  const rows = buildRows([issue({ key: 'ENV-9', o: { condition: '6', timing: 'after_event', trigger: 'approval of the Water Management Plan' } })], end);
+  rows[0].signs = [{ source: 'Jira', key: 'OPS-4', title: 'WMP <rev 2> approved', date: '2025-08-21' }];
+  assert.deepEqual(toConfirm(rows)[0].signs.map((s) => s.key), ['OPS-4']);
+  const html = pageStorage({ approval: { name: 'V' }, periodStart: '2025-01-01', periodEnd: end, rows, site: 'https://x.atlassian.net', generatedAt: today });
+  assert.match(html, /Possible sign of the event in the period:.*OPS-4.*WMP &lt;rev 2&gt; approved/);
+  assert.match(html, /work items or pages of the period mention the event/);
 });

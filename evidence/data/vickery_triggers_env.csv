@@ -1,0 +1,43 @@
+key,item,timing,only_if,trigger
+ENV-105,3,after_event,yes,application to modify State development consent conditions B39-B54 and B101-B106 is made
+ENV-106,4,after_event,yes,modification of State development consent conditions B39-B54 and B101-B106
+ENV-108,6,after_event,no,approval of the Water Management Plan by the NSW Planning Secretary
+ENV-109,7,after_event,yes,proposed change to the final version of the Water Management Plan
+ENV-110,7,after_event,yes,approval of a revised Water Management Plan by the NSW Planning Secretary
+ENV-111,8a,before_commencement,no,commencement of mining operations
+ENV-113,8b,periodic,no,commencement of mining operations
+ENV-117,10,before_commencement,no,Minister's written approval of performance criteria and limits
+ENV-118,11,after_event,yes,detecting an exceedance of an approved limit
+ENV-119,12,after_event,yes,detecting an exceedance of an approved limit
+ENV-120,13a,after_event,yes,being required to cease groundwater extraction under condition 12
+ENV-121,13b,after_event,yes,being required to cease groundwater extraction under condition 12
+ENV-122,13c,after_event,yes,likely cause identified as a component of the action
+ENV-123,14,before_event,yes,Minister's written approval of the information required in condition 13
+ENV-124,14,ongoing,yes,Minister's approval of the mitigation and management measures
+ENV-129,17,after_event,yes,applying to modify State development consent conditions B56-B67 and B101-B106
+ENV-130,18,after_event,yes,modification of State development consent conditions B56-B67 and B101-B106
+ENV-133,20,after_event,no,retirement of the credits
+ENV-134,21,before_commencement,no,commencement of the action
+ENV-136,22,on_request,yes,Minister not satisfied that the offsets contain the habitat specified in condition 21
+ENV-137,23,after_event,no,date of commencement of the action
+ENV-138,24,before_event,yes,date of this approval
+ENV-140,26,on_request,yes,written request from the Department
+ENV-142,27b.i,after_event,no,Minister's approval of the plan or submission of a revised action management plan
+ENV-143,27b.ii,after_event,no,approval of the Water Management Plan by the NSW Planning Secretary
+ENV-144,27b.ii,ongoing,no,publication of a plan or provision to a member of the public
+ENV-147,28a,after_event,no,end of March each year
+ENV-148,28b,after_event,no,publication of the compliance report
+ENV-150,28d,before_event,no,publishing each compliance report
+ENV-151,28e,after_event,yes,publication of the compliance report with sensitive data excluded
+ENV-152,29,after_event,yes,becoming aware of the incident or non-compliance
+ENV-153,30,after_event,yes,becoming aware of the incident or non-compliance
+ENV-154,31,on_request,yes,Minister's written request for an independent audit
+ENV-155,32a,before_event,yes,commencement of each independent audit
+ENV-156,32b,before_event,yes,Department's written approval of the audit criteria
+ENV-157,32c,after_event,yes,approval of the audit criteria
+ENV-158,33,after_event,yes,receiving the Department's approval of the audit report
+ENV-159,33,ongoing,yes,publication of the audit report
+ENV-161,35,after_event,no,completion of the action
+ENV-162,36,after_event,yes,formally proposing a change to the State development consent
+ENV-163,36,after_event,yes,becoming aware of a proposed change to the State development consent
+ENV-164,37,after_event,yes,change to State development consent conditions being finalised

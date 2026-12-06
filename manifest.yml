@@ -193,6 +193,7 @@ permissions:
     - storage:app
     - read:space:confluence
     - write:page:confluence
+    - search:confluence
   external:
     fetch:
       backend:

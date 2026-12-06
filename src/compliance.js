@@ -2,6 +2,7 @@
 // Used by the global page (resolvers) and by the Rovo agent (action).
 import api, { route } from '@forge/api';
 import { buildRows, pageStorage, summarise, toConfirm, STATUS } from './lib/compliance';
+import { eventTerms, jqlFor, cqlFor } from './lib/events';
 
 const json = { Accept: 'application/json', 'Content-Type': 'application/json' };
 
@@ -68,12 +69,77 @@ async function loadRegister(approvalRef) {
   });
 }
 
+// Run tasks a few at a time, to stay quick without flooding the APIs.
+async function pool(tasks, size = 5) {
+  const out = new Array(tasks.length);
+  let next = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(size, tasks.length) }, async () => {
+      while (next < tasks.length) {
+        const i = next++;
+        out[i] = await tasks[i]();
+      }
+    })
+  );
+  return out;
+}
+
+// Signs that an event happened in the period: work items and Confluence pages of the period that mention it.
+// Work items of the register itself (they quote the event) and the app's own drafts are left out.
+async function searchSigns(terms, periodStart, periodEnd) {
+  const signs = [];
+  const res = await api.asUser().requestJira(route`/rest/api/3/search/jql`, {
+    method: 'POST',
+    headers: json,
+    body: JSON.stringify({ jql: jqlFor(terms, periodStart, periodEnd), fields: ['summary', 'created'], properties: ['obligation'], maxResults: 10 }),
+  });
+  if (res.ok) {
+    for (const i of (await res.json()).issues || []) {
+      if (i.properties?.obligation) continue;
+      signs.push({ source: 'Jira', key: i.key, title: i.fields.summary, date: String(i.fields.created || '').slice(0, 10) });
+    }
+  }
+  let confluence = 'ok';
+  const cql = cqlFor(terms, periodStart, periodEnd); // route encodes it
+  const page = await api.asUser().requestConfluence(route`/wiki/rest/api/search?cql=${cql}&limit=5`, { headers: json });
+  if (page.ok) {
+    const body = await page.json();
+    for (const r of body.results || []) {
+      if (!r.content) continue;
+      signs.push({ source: 'Confluence', title: r.content.title || r.title, date: String(r.lastModified || '').slice(0, 10), url: body._links?.base && r.url ? `${body._links.base}${r.url}` : undefined });
+    }
+  } else confluence = `HTTP ${page.status}`;
+  return { signs: signs.slice(0, 4), confluence };
+}
+
+async function addSigns(rows, periodStart, periodEnd) {
+  const wanted = new Map();
+  for (const r of rows.filter((x) => x.status === 'notTriggered')) {
+    for (const t of new Set(r.items.map((it) => it.o.trigger).filter(Boolean))) {
+      const terms = eventTerms(t);
+      if (terms && !wanted.has(t)) wanted.set(t, terms);
+    }
+  }
+  const keys = [...wanted.keys()];
+  const found = await pool(keys.map((t) => () => searchSigns(wanted.get(t), periodStart, periodEnd).catch(() => ({ signs: [], confluence: 'error' }))));
+  const byTrigger = new Map(keys.map((t, i) => [t, found[i].signs]));
+  for (const r of rows.filter((x) => x.status === 'notTriggered')) {
+    const seen = new Set();
+    r.signs = [...new Set(r.items.map((it) => it.o.trigger).filter(Boolean))]
+      .flatMap((t) => byTrigger.get(t) || [])
+      .filter((x) => (seen.has(x.key || x.title) ? false : seen.add(x.key || x.title)))
+      .slice(0, 4);
+  }
+  return { searched: keys.length, confluenceSearch: found.every((f) => f.confluence === 'ok') ? 'ok' : (found.find((f) => f.confluence !== 'ok') || {}).confluence };
+}
+
 export async function draftTable({ approvalRef, periodStart, periodEnd, spaceId, site }) {
   const approvals = await listApprovals();
   const approval = approvals.find((a) => a.ref === approvalRef) || { ref: approvalRef, name: approvalRef };
   const issues = await loadRegister(approvalRef);
   if (!issues.length) return { error: `No obligation found in the register for ${approvalRef}.` };
   const rows = buildRows(issues, periodEnd);
+  const search = await addSigns(rows, periodStart, periodEnd);
   const counts = summarise(rows);
   const generatedAt = new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
   const result = {
@@ -85,6 +151,7 @@ export async function draftTable({ approvalRef, periodStart, periodEnd, spaceId,
     counts: Object.fromEntries(Object.entries(counts).map(([k, v]) => [STATUS[k].label, v])),
     preview: rows.map((r) => ({ condition: r.condition, status: STATUS[r.status].label, keys: r.items.map((i) => i.key).join(', ') })),
     toConfirm: toConfirm(rows),
+    signSearch: search,
   };
   if (!spaceId) return result;
   const title = `Compliance table draft: ${approval.ref || approval.name}, ${periodStart} to ${periodEnd} (${generatedAt})`.slice(0, 250);

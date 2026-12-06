@@ -84,7 +84,7 @@ const agree = tally.bothNA.length + tally.bothApplicable.length;
 console.log(`N/A proposal agrees with the operator on ${agree} of ${conds.length} conditions`);
 console.log(`  both N/A: ${tally.bothNA.length} [${tally.bothNA.join(', ')}]`);
 console.log(`  both applicable: ${tally.bothApplicable.length} [${tally.bothApplicable.join(', ')}]`);
-console.log(`  app N/A, operator Compliant (event happened in the period; the app only knows once a clock is started): ${tally.appNAoperatorCompliant.length} [${tally.appNAoperatorCompliant.join(', ')}]`);
+console.log(`  app N/A, operator Compliant (event happened, in the period or before it; the app only knows once a clock is started): ${tally.appNAoperatorCompliant.length} [${tally.appNAoperatorCompliant.join(', ')}]`);
 console.log(`  app asks for evidence, operator Not applicable: ${tally.appApplicableOperatorNA.length} [${tally.appApplicableOperatorNA.join(', ')}]`);
 const opNA = tally.bothNA.length + tally.appApplicableOperatorNA.length;
 console.log(`Of the ${opNA} conditions the operator marked Not applicable, the app proposed N/A for ${tally.bothNA.length}.`);

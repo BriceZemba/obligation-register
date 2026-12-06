@@ -1,0 +1,96 @@
+// Signs that an event happened in a reporting period. Pure functions.
+//
+// An event-driven obligation ("within 10 business days of the approval of the Water Management
+// Plan") has no date until someone records the event. Before the compliance table proposes
+// "Not triggered (N/A)" for it, the app searches the site's own Jira work items and Confluence
+// pages of the period for words of that event, and shows what it finds as signs to check.
+// A sign is never treated as the event: the user decides, then starts the clock.
+
+// Event words: one family per kind of event, with the forms people write.
+const FAMILIES = [
+  ['approval', 'approved', 'approve', 'approves'],
+  ['modification', 'modifications', 'modified', 'modify', 'modifies', 'modifying'],
+  ['application', 'applied', 'apply', 'applies', 'applying'],
+  ['commencement', 'commenced', 'commence', 'commences', 'commencing'],
+  ['exceedance', 'exceedances', 'exceeded', 'exceed', 'exceeds'],
+  ['incident', 'incidents'],
+  ['non-compliance', 'noncompliance', 'non-compliant'],
+  ['retirement', 'retired', 'retire', 'retires'],
+  ['publication', 'published', 'publish', 'publishes', 'publishing'],
+  ['request', 'requested', 'requests'],
+  ['change', 'changes', 'changed'],
+  ['completion', 'completed', 'complete'],
+  ['cessation', 'ceased', 'cease', 'ceases'],
+  ['proposal', 'proposed', 'propose', 'proposes', 'proposing'],
+  ['submission', 'submitted', 'submit', 'submits'],
+];
+// Events specific enough to search on their own word.
+const ALONE = new Set(['incident', 'exceedance', 'non-compliance']);
+const FORM = new Map(FAMILIES.flatMap((f) => f.map((w) => [w, f])));
+// Words that carry no meaning about which event it is.
+const STOP = new Set(
+  'the a an of to by for from in on under with and or is are be being been was were made each any this that these those its their his her date written formally becoming aware receiving required detecting detected identified final version revised condition conditions'.split(' ')
+);
+
+// Words and codes; a code with digits ("B39-B54") is never a search term, but it ends a name.
+const words = (s) => String(s || '').match(/[A-Za-z0-9][A-Za-z0-9'’-]*/g) || [];
+const isCode = (w) => /\d/.test(w);
+const bare = (w) => w.replace(/['’]s$/i, '').toLowerCase();
+
+// Search terms for one trigger: the event's word forms, plus what it is about. Null when the
+// trigger names no event word, or only a word too common to search alone ("date of this approval").
+export function eventTerms(trigger) {
+  const ws = words(trigger);
+  const family = ws.map((w) => FORM.get(w.toLowerCase())).find(Boolean);
+  if (!family) return null;
+  // Names: two or more capitalised words in a row ("Water Management Plan").
+  const names = [];
+  let run = [];
+  for (const w of [...ws, '.']) {
+    if (/^[A-Z]/.test(w) && !isCode(w) && !FORM.has(w.toLowerCase())) run.push(w.replace(/['’]s$/, ''));
+    else {
+      if (run.length >= 2) names.push(run.join(' '));
+      run = [];
+    }
+  }
+  if (names.length) return { event: family, about: names, mode: 'any' };
+  const content = ws.map(bare).filter((w) => w.length >= 4 && !isCode(w) && !STOP.has(w) && !FORM.has(w));
+  const about = [...new Set(content)].slice(0, 2);
+  if (!about.length && !ALONE.has(family[0])) return null;
+  return { event: family, about, mode: 'all' };
+}
+
+const norm = (s) => String(s || '').toLowerCase().replace(/[’]/g, "'").replace(/\s+/g, ' ');
+const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+// Does a text contain the event and what it is about? Used for checks without a site; the app itself
+// asks Jira and Confluence, whose search also matches word stems.
+export function matches(terms, text) {
+  if (!terms) return false;
+  const t = norm(text);
+  const has = (w) => new RegExp(`\\b${esc(w.toLowerCase())}`).test(t);
+  if (!terms.event.some((f) => new RegExp(`\\b${esc(f)}\\b`).test(t))) return false;
+  if (!terms.about.length) return true;
+  return terms.mode === 'any' ? terms.about.some(has) : terms.about.every(has);
+}
+
+const q = (s) => `"${String(s).replace(/["\\]/g, '')}"`;
+const phrase = (s) => (/\s/.test(s) ? `"\\"${String(s).replace(/["\\]/g, '')}\\""` : q(s));
+const dayAfter = (d) => new Date(Date.parse(`${d}T00:00:00Z`) + 86400000).toISOString().slice(0, 10);
+
+function clause(terms, field) {
+  const ev = `(${terms.event.map((f) => `${field} ~ ${q(f)}`).join(' OR ')})`;
+  if (!terms.about.length) return ev;
+  const ab = terms.about.map((a) => `${field} ~ ${phrase(a)}`).join(terms.mode === 'any' ? ' OR ' : ' AND ');
+  return `${ev} AND (${ab})`;
+}
+
+// Work items created or changed in the period that mention the event.
+export function jqlFor(terms, periodStart, periodEnd) {
+  return `${clause(terms, 'text')} AND created < ${q(dayAfter(periodEnd))} AND updated >= ${q(periodStart)} ORDER BY created ASC`;
+}
+
+// Confluence pages created or changed in the period that mention the event, except the app's own drafts.
+export function cqlFor(terms, periodStart, periodEnd) {
+  return `type = page AND ${clause(terms, 'text')} AND created < ${q(dayAfter(periodEnd))} AND lastmodified >= ${q(periodStart)} AND title !~ "Compliance table draft"`;
+}
