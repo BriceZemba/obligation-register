@@ -85,9 +85,10 @@ function clause(terms, field) {
   return `${ev} AND (${ab})`;
 }
 
-// Work items created or changed in the period that mention the event.
+// Work items created or changed in the period that mention the event, outside the register itself
+// (its work items quote the event, and would fill the results).
 export function jqlFor(terms, periodStart, periodEnd) {
-  return `${clause(terms, 'text')} AND created < ${q(dayAfter(periodEnd))} AND updated >= ${q(periodStart)} ORDER BY created ASC`;
+  return `${clause(terms, 'text')} AND created < ${q(dayAfter(periodEnd))} AND updated >= ${q(periodStart)} AND obligationKind IS EMPTY ORDER BY created DESC`;
 }
 
 // Confluence pages created or changed in the period that mention the event, except the app's own drafts.

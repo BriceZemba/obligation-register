@@ -38,6 +38,7 @@ test('JQL and CQL cover the period and leave out the app drafts', () => {
   assert.match(jql, /text ~ "approval" OR text ~ "approved"/);
   assert.match(jql, /text ~ "\\"Water Management Plan\\""/);
   assert.match(jql, /created < "2026-01-01" AND updated >= "2025-01-01"/);
+  assert.match(jql, /AND obligationKind IS EMPTY/); // the register's own work items quote the event
   const cql = cqlFor(t, '2025-01-01', '2025-12-31');
   assert.match(cql, /^type = page AND /);
   assert.match(cql, /title !~ "Compliance table draft"/);
