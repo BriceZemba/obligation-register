@@ -45,7 +45,7 @@ starts.forEach((at, i) => {
 });
 
 // 2. Register as read back from Jira.
-const csv = readFileSync(path.join(app, 'evidence/data/vickery_register_env.csv'), 'utf8').trim().split('\n').slice(1);
+const csv = readFileSync(path.join(app, 'evidence/data/vickery_register_env.csv'), 'utf8').trim().split(/\r?\n/).slice(1); // Windows checkouts may add \r
 const issues = csv.map((line) => {
   const [key, item, action, timing, onlyIf, due] = line.split(',');
   const condition = item.match(/^\d+/)[0];
