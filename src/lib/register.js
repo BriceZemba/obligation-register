@@ -105,7 +105,7 @@ export function describe(item, approval, conditionText) {
   if (item.direction === 'opposite') {
     const said = item.timing === 'after_event' ? 'after' : 'before';
     const other = said === 'before' ? 'after' : 'before';
-    content.push(para(text(`Check the deadline: it was read as "${said}" the event, but the condition text gives this period ${other} it. Correct the timing if needed.`, strong)));
+    content.push(para(text(`Check the deadline: it says "${said}" the event, but the condition text gives this period ${other} it. Correct the timing if needed.`, strong)));
   }
   if (item.edited) {
     content.push(para(text(`Deadline rule corrected in the review before this work item was created. The Forge LLM had read: ${whenText({ ...item, ...item.edited })}.`, strong)));

@@ -443,7 +443,7 @@ const App = () => {
           )}
           {opposite > 0 && (
             <Text>
-              {`${opposite} ${opposite === 1 ? 'deadline was' : 'deadlines were'} read as "before" the event where the condition text says "after", or the reverse: marked "check deadline" in the table, with the label check-deadline.`}
+              {`${opposite} ${opposite === 1 ? 'deadline says' : 'deadlines say'} "before" the event where the condition text says "after", or the reverse: marked "check deadline" in the table, with the label check-deadline.`}
             </Text>
           )}
           <Text>Check a few rows in the table below against the approval: each row shows the clause quoted from the PDF under the obligation. If a deadline is wrong, click Edit in its row and correct it: the work item will say what the model had read. Then choose a project and create the work items.</Text>
