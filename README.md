@@ -18,7 +18,7 @@
 
 | Criterion | Where to look |
 |---|---|
-| Technological implementation | [`manifest.yml`](manifest.yml) (global page, queue and consumer, LLM, entity property with 8 JQL aliases, Rovo agent and actions), [`src/lib/`](src/lib) (condition reader, deadlines, holidays, quote check, compliance statuses: pure functions, covered by 43 unit tests, `npm test`), [How Atlassian is used](#how-atlassian-is-used) |
+| Technological implementation | [`manifest.yml`](manifest.yml) (global page, queue and consumer, LLM, entity property with 8 JQL aliases, Rovo agent and actions), [`src/lib/`](src/lib) (condition reader, deadlines, holidays, quote check, compliance statuses: pure functions, covered by 45 unit tests, `npm test`), [How Atlassian is used](#how-atlassian-is-used) |
 | Design | [See it work](#see-it-work), the four numbered steps of the app page, [the agent's guardrails](#what-it-will-not-do) |
 | Potential impact | [The problem](#the-problem): all 5 failures of a 2024 government audit were missed deadlines; the app is checked against the tables operators publish |
 | Innovation | [Deadlines that start with an event](#how-it-works): the clock starts when the event is recorded, and the draft table says which conditions still wait for one |

@@ -17,7 +17,18 @@ import ForgeReconciler, {
   Text,
   Textfield,
 } from '@forge/react';
-import { invoke } from '@forge/bridge';
+import { invoke as bridgeInvoke } from '@forge/bridge';
+
+// A call that fails (an error, or Forge stopping it after 25 seconds) becomes an error message,
+// so a button never stays on "Building…" with nothing on screen.
+const invoke = async (name, payload) => {
+  try {
+    const r = await bridgeInvoke(name, payload);
+    return r ?? { error: `No answer from the app (${name}). Try again.` };
+  } catch (e) {
+    return { error: `The app did not answer (${name}): ${e?.message || e}. Try again; if it happens again, the request took longer than Forge allows.` };
+  }
+};
 
 const ACTION_COLOR = {
   limit: 'removed',
@@ -176,6 +187,12 @@ const ComplianceTable = ({ refresh }) => {
                     ))}
                   </Text>
                 ))}
+            {result.signSearch && result.signSearch.notSearched > 0 && (
+              <Text>{`The search for signs stopped at its time limit: ${result.signSearch.notSearched} of ${result.signSearch.events} events were not searched. Check those by hand.`}</Text>
+            )}
+            {result.signSearch && !['ok', 'skipped'].includes(result.signSearch.confluenceSearch) && (
+              <Text>{`The Confluence search for signs failed (${result.signSearch.confluenceSearch}); the signs above come from Jira only.`}</Text>
+            )}
             {result.page && result.page.url && <Link href={result.page.url}>Open the draft in Confluence</Link>}
           </SectionMessage>
           <DynamicTable

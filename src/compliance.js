@@ -3,6 +3,11 @@
 import api, { route } from '@forge/api';
 import { buildRows, pageStorage, summarise, toConfirm, STATUS } from './lib/compliance';
 import { eventTerms, jqlFor, cqlFor, isOwnDraft, DRAFT_TITLE } from './lib/events';
+import { pool } from './lib/pool';
+
+// The sign search stops starting new searches after this time, so that the whole preview stays
+// under the 25 seconds Forge allows a call from the page.
+const SIGN_SEARCH_MS = 12000;
 
 const json = { Accept: 'application/json', 'Content-Type': 'application/json' };
 
@@ -69,21 +74,6 @@ async function loadRegister(approvalRef) {
   });
 }
 
-// Run tasks a few at a time, to stay quick without flooding the APIs.
-async function pool(tasks, size = 5) {
-  const out = new Array(tasks.length);
-  let next = 0;
-  await Promise.all(
-    Array.from({ length: Math.min(size, tasks.length) }, async () => {
-      while (next < tasks.length) {
-        const i = next++;
-        out[i] = await tasks[i]();
-      }
-    })
-  );
-  return out;
-}
-
 // Signs that an event happened in the period: work items and Confluence pages of the period that mention it.
 // Work items of the register itself (they quote the event) and the app's own drafts are left out.
 async function searchSigns(terms, periodStart, periodEnd) {
@@ -121,7 +111,12 @@ async function addSigns(rows, periodStart, periodEnd) {
     }
   }
   const keys = [...wanted.keys()];
-  const found = await pool(keys.map((t) => () => searchSigns(wanted.get(t), periodStart, periodEnd).catch(() => ({ signs: [], confluence: 'error' }))));
+  const skipped = { signs: [], confluence: 'skipped' };
+  const found = await pool(
+    keys.map((t) => () => searchSigns(wanted.get(t), periodStart, periodEnd).catch(() => ({ signs: [], confluence: 'error' }))),
+    5,
+    { deadline: Date.now() + SIGN_SEARCH_MS, skipped }
+  );
   const byTrigger = new Map(keys.map((t, i) => [t, found[i].signs]));
   for (const r of rows.filter((x) => x.status === 'notTriggered')) {
     const seen = new Set();
@@ -130,7 +125,9 @@ async function addSigns(rows, periodStart, periodEnd) {
       .filter((x) => (seen.has(x.key || x.title) ? false : seen.add(x.key || x.title)))
       .slice(0, 4);
   }
-  return { searched: keys.length, confluenceSearch: found.every((f) => f.confluence === 'ok') ? 'ok' : (found.find((f) => f.confluence !== 'ok') || {}).confluence };
+  const done = found.filter((f) => f !== skipped);
+  const failed = done.find((f) => f.confluence !== 'ok');
+  return { events: keys.length, searched: done.length, notSearched: keys.length - done.length, confluenceSearch: failed ? failed.confluence : 'ok' };
 }
 
 export async function draftTable({ approvalRef, periodStart, periodEnd, spaceId, site }) {
