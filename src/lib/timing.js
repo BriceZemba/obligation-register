@@ -60,11 +60,14 @@ function eventDirections(text, trigger) {
 
 // "ok", "unknown" (no clear mention), or "opposite": the text says the other direction.
 export function timingCheck(item, conditionText) {
-  if (item.timing !== 'before_event' && item.timing !== 'after_event') return 'unknown';
-  const said = item.timing === 'before_event' ? 'before' : 'after';
+  // "Before commencement" is a "before" deadline too; its event defaults to commencement.
+  const before = item.timing === 'before_event' || item.timing === 'before_commencement';
+  if (!before && item.timing !== 'after_event') return 'unknown';
+  const said = before ? 'before' : 'after';
+  const trigger = item.trigger_event || (item.timing === 'before_commencement' ? 'commencement' : '');
   const verdict = (dirs) => (!dirs.length ? 'unknown' : dirs.every((d) => d !== said) ? 'opposite' : 'ok');
   const len = lengthOf(item.period);
   const byLength = len ? verdict(directions(conditionText, len).filter(Boolean)) : 'unknown';
   if (byLength !== 'unknown') return byLength;
-  return verdict(eventDirections(conditionText, item.trigger_event));
+  return verdict(eventDirections(conditionText, trigger));
 }

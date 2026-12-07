@@ -43,3 +43,12 @@ test('no length of time: "from" or "the following" as a place is not a time (Tar
   assert.equal(timingCheck({ timing: 'before_event', period: '', trigger_event: 'proposed action within secured offset areas' }, text), 'unknown');
   assert.equal(timingCheck({ timing: 'before_event', period: '', trigger_event: 'offset areas secured' }, 'The plan must list the following offset areas secured under condition 6.'), 'unknown');
 });
+
+test('before commencement is checked like before an event (Tarrawonga condition 36, third run)', () => {
+  const text = 'If, at any time after 5 years from the date of this approval, the person taking the action has not substantially commenced the action, then the person taking the action must not substantially commence the action without the written agreement of the Minister.';
+  assert.equal(timingCheck({ timing: 'before_commencement', period: '', trigger_event: 'date of approval' }, text), 'opposite');
+  const plan = 'Prior to the commencement of construction, the approval holder must submit the plan for approval.';
+  assert.equal(timingCheck({ timing: 'before_commencement', period: '', trigger_event: '' }, plan), 'ok');
+  assert.equal(timingCheck({ timing: 'before_commencement', period: '', trigger_event: 'commencement of construction' }, plan), 'ok');
+  assert.equal(timingCheck({ timing: 'before_commencement', period: '', trigger_event: '' }, 'The plan must be submitted for approval.'), 'unknown');
+});
