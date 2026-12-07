@@ -1,7 +1,7 @@
 // Turn numbered conditions into atomic obligations with the Forge LLM.
 import { chat, list } from '@forge/llm';
 import { PROMPT } from '../data';
-import { checkQuote } from './quote.js';
+import { checkQuote, quoteLooksCut } from './quote.js';
 
 export const ACTIONS = ['limit', 'notify', 'submit', 'publish', 'retain', 'implement', 'monitor', 'prepare', 'comply_external', 'other'];
 export const TIMINGS = ['ongoing', 'before_commencement', 'after_event', 'before_event', 'periodic', 'on_request'];
@@ -27,7 +27,8 @@ function clean(item, byRef) {
   // Refs can be "19", "2.3.1", "S3-12" or "25 (second)": match the input refs, then digits only.
   const raw = String(item.ref || '').trim();
   const digits = (s) => s.replace(/\D/g, '');
-  const ref = byRef[raw] ? raw : Object.keys(byRef).find((k) => digits(k) === digits(raw)) || raw;
+  const keys = Object.keys(byRef);
+  const ref = byRef[raw] ? raw : keys.find((k) => k.toLowerCase() === raw.toLowerCase()) || keys.find((k) => digits(k) === digits(raw)) || raw;
   const quote = String(item.quote || '').trim().slice(0, 1500);
   return {
     ref,
@@ -41,6 +42,7 @@ function clean(item, byRef) {
     summary: String(item.summary || '').trim().slice(0, 200),
     quote,
     quoteCheck: checkQuote(quote, byRef[ref]?.text),
+    quoteCut: quoteLooksCut(quote),
     page: byRef[ref]?.page || null,
     heading: byRef[ref]?.heading || '',
   };

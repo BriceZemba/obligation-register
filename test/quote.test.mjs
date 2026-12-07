@@ -1,7 +1,7 @@
 // Quote check: the clause the model quotes must be in the condition text.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { normalise, checkQuote } from '../src/lib/quote.js';
+import { normalise, checkQuote, quoteLooksCut } from '../src/lib/quote.js';
 
 const condition = 'The approval holder must notify the Department in writing within 5 business days of becoming aware of any incident.';
 
@@ -34,4 +34,11 @@ test('a final full stop added by the model is tolerated', () => {
 test('no quote returns none', () => {
   assert.equal(checkQuote('', condition), 'none');
   assert.equal(checkQuote(undefined, condition), 'none');
+});
+
+test('a quote found word for word but cut short is flagged (Tarrawonga condition 32)', () => {
+  assert.equal(quoteLooksCut('must publish a report on their'), true);
+  assert.equal(quoteLooksCut('within 14 days'), true);
+  assert.equal(quoteLooksCut('must publish a report on their website addressing compliance'), false);
+  assert.equal(quoteLooksCut('must notify the Department in writing within 5 business days of becoming aware of any incident.'), false);
 });

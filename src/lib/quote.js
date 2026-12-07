@@ -39,3 +39,16 @@ export function checkQuote(quote, conditionText) {
   }
   return 'found';
 }
+
+// A quote can be found word for word and still be cut short ("must publish a report on their"):
+// fewer than 4 words, or it ends on a word that cannot end a clause. Such a quote is flagged
+// so the reviewer reads the full condition instead of trusting the excerpt.
+const OPEN_END = new Set(['a', 'an', 'the', 'their', 'its', 'his', 'her', 'our', 'your', 'of', 'to', 'in', 'on', 'at', 'by', 'for', 'with', 'from', 'into', 'under', 'and', 'or', 'but', 'must', 'shall', 'will', 'may', 'be', 'is', 'are', 'that', 'which', 'as', 'any', 'each', 'every', 'this', 'these', 'those', 'than', 'not', 'no']);
+
+export function quoteLooksCut(quote) {
+  const words = normalise(quote).replace(/^["']+|["']+$/g, '').split(/\s+/).filter((w) => /[a-z0-9]/.test(w));
+  if (!words.length) return false;
+  if (words.length < 4) return true;
+  const last = words[words.length - 1];
+  return !/[.;:)]$/.test(last) && OPEN_END.has(last.replace(/[^a-z']/g, ''));
+}

@@ -28,7 +28,7 @@ export const refNumber = (k) => {
   const s = String(k);
   const parts = (s.match(/\d+/g) || []).map(Number);
   if (!parts.length) return Number.MAX_SAFE_INTEGER;
-  const letter = s.match(/^\d+([a-z])$/);
+  const letter = s.toLowerCase().match(/^\d+([a-z])$/); // "34a" (sub-condition) or "34A" (inserted condition)
   const second = /second/.test(s) ? 0.5 : 0;
   // Up to three numeric levels (schedule, condition, sub-condition), then a lettered limit.
   return parts.slice(0, 3).reduce((acc, n, i) => acc + n * 1000 ** (2 - i), 0) + (letter ? (letter[1].charCodeAt(0) - 96) / 100 : 0) + second;

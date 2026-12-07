@@ -99,12 +99,14 @@ export function describe(item, approval, conditionText) {
     content.push({ type: 'expand', attrs: { title: `Full text of condition ${item.ref}` }, content: [para(text(conditionText.slice(0, 30000)))] });
   }
   const check =
-    item.quoteCheck === 'found'
+    item.quoteCheck === 'found' && item.quoteCut
+      ? 'The app found this quote word for word in the condition text, but it looks cut short: read the full text above.'
+      : item.quoteCheck === 'found'
       ? 'The app found this quote word for word in the condition text.'
       : item.quoteCheck === 'notFound'
         ? 'Warning: the app did not find this quote word for word in the condition text. Compare it with the full text above before relying on it.'
         : '';
-  if (check) content.push(para(text(check, item.quoteCheck === 'notFound' ? strong : undefined)));
+  if (check) content.push(para(text(check, item.quoteCheck === 'notFound' || item.quoteCut ? strong : undefined)));
   content.push(para(text('Extracted by the Forge LLM from the approval text.', [{ type: 'em' }])));
   return { type: 'doc', version: 1, content };
 }
@@ -115,6 +117,7 @@ export function issueFields(item, approval, { projectKey, issueTypeId, parentKey
   const labels = ['obligation', `action-${item.action}`, `timing-${item.timing}`];
   if (item.conditional === 'yes') labels.push('conditional');
   if (item.quoteCheck === 'notFound') labels.push('quote-not-found');
+  if (item.quoteCheck === 'found' && item.quoteCut) labels.push('quote-cut');
   const fields = {
     project: { key: projectKey },
     issuetype: { id: issueTypeId },

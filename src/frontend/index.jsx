@@ -18,6 +18,7 @@ import ForgeReconciler, {
   Textfield,
 } from '@forge/react';
 import { invoke as bridgeInvoke } from '@forge/bridge';
+import { whenText } from '../lib/when';
 
 // A call that fails (an error, or Forge stopping it after 25 seconds) becomes an error message,
 // so a button never stays on "Building…" with nothing on screen.
@@ -44,25 +45,6 @@ const ACTION_COLOR = {
 };
 
 // Plain-language deadline rule, consistent with the timing class.
-const when = (i) => {
-  const p = i.period;
-  const t = i.trigger_event;
-  switch (i.timing) {
-    case 'after_event':
-      return [p && `within ${p}`, t && `after ${t}`].filter(Boolean).join(' ') || 'after an event';
-    case 'before_event':
-      return [p, t && `before ${t}`].filter(Boolean).join(' ') || 'before an event';
-    case 'before_commencement':
-      return `before ${t || 'commencement'}`;
-    case 'periodic':
-      return p || 'periodic';
-    case 'on_request':
-      return p ? `within ${p} of a request` : 'on request';
-    default:
-      return t ? `ongoing (${t})` : 'ongoing';
-  }
-};
-
 const Step = ({ n, title, children }) => (
   <Stack space="space.100">
     <Heading as="h3">
@@ -316,7 +298,10 @@ const App = () => {
     checked: items.filter((i) => i.quoteCheck === 'found' || i.quoteCheck === 'notFound').length,
     found: items.filter((i) => i.quoteCheck === 'found').length,
     notFound: items.filter((i) => i.quoteCheck === 'notFound').length,
+    cut: items.filter((i) => i.quoteCheck === 'found' && i.quoteCut).length,
   };
+  const doubtful = (i) => i.quoteCheck === 'notFound' || i.quoteCut;
+  const done = !!(created && !busy && created.keys.length > 0);
   const extracting = job && status && !status.complete;
   const jql = plan ? `project = "${plan.projectKey}" AND obligationKind = "obligation" ORDER BY duedate ASC, created ASC` : '';
 
@@ -429,9 +414,10 @@ const App = () => {
               {quoteStats.notFound === 0
                 ? `Every quote (${quoteStats.found} of ${quoteStats.checked}) was found word for word in its condition.`
                 : `${quoteStats.found} of ${quoteStats.checked} quotes were found word for word in their condition. ${quoteStats.notFound} were not: they are marked "quote?" in the table and get the label quote-not-found.`}
+              {quoteStats.cut > 0 ? ` ${quoteStats.cut} found ${quoteStats.cut === 1 ? 'quote looks' : 'quotes look'} cut short: marked "quote?" too, with the label quote-cut. Read the full condition for ${quoteStats.cut === 1 ? 'it' : 'them'}.` : ''}
             </Text>
           )}
-          <Text>Check a few rows in the table below against the approval, then choose a project and create the work items.</Text>
+          <Text>Check a few rows in the table below against the approval: each row shows the clause quoted from the PDF under the obligation. Then choose a project and create the work items.</Text>
           {projects && projects.length === 0 && <Text>No Jira project on this site: create one first.</Text>}
           {projects && projects.length > 0 && (
             <Select
@@ -442,8 +428,14 @@ const App = () => {
             />
           )}
           <Box>
-            <Button appearance="primary" isDisabled={!project || !!busy} onClick={createRegister}>
-              {busy && busy.startsWith('create') ? `Creating work items… ${created ? created.keys.length : 0}` : busy === 'prepare' ? 'Checking the project…' : `Create ${items.length} work items`}
+            <Button appearance="primary" isDisabled={!project || !!busy || done} onClick={createRegister}>
+              {busy && busy.startsWith('create')
+                ? `Creating work items… ${created ? created.keys.length : 0} of ${plan ? plan.toCreate : items.length} (about 2 minutes for 100)`
+                : busy === 'prepare'
+                  ? 'Checking the project…'
+                  : done
+                    ? `Created ${created.keys.length} work items`
+                    : `Create ${items.length} work items`}
             </Button>
           </Box>
           {plan && created && !busy && (
@@ -481,11 +473,21 @@ const App = () => {
             rows={items.map((i, n) => ({
               key: `r${n}`,
               cells: [
-                { key: 'c', content: i.quoteCheck === 'notFound' ? <Inline space="space.050"><Text>{`${i.ref}${i.sub}`}</Text><Lozenge appearance="moved">quote?</Lozenge></Inline> : `${i.ref}${i.sub}` },
+                { key: 'c', content: doubtful(i) ? <Inline space="space.050"><Text>{`${i.ref}${i.sub}`}</Text><Lozenge appearance="moved">quote?</Lozenge></Inline> : `${i.ref}${i.sub}` },
                 { key: 'p', content: i.page ? String(i.page) : '' },
                 { key: 'a', content: <Lozenge appearance={ACTION_COLOR[i.action]}>{i.action.replace('_', ' ')}</Lozenge> },
-                { key: 's', content: i.summary },
-                { key: 'w', content: when(i) },
+                {
+                  key: 's',
+                  content: i.quote ? (
+                    <Stack space="space.050">
+                      <Text>{i.summary}</Text>
+                      <Text size="small" color="color.text.subtle">{`"${i.quote.length > 240 ? `${i.quote.slice(0, 240)}…` : i.quote}"`}</Text>
+                    </Stack>
+                  ) : (
+                    i.summary
+                  ),
+                },
+                { key: 'w', content: whenText(i) },
                 { key: 'r', content: i.recipient === 'none' ? '' : i.recipient },
               ],
             }))}
