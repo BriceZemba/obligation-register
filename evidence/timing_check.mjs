@@ -23,7 +23,7 @@ for (const i of items) tally[timingCheck(i, textByRef[String(i.ref)])].push(`${i
 console.log(`Obligations: ${items.length}`);
 console.log(`Direction confirmed by the text: ${tally.ok.length}`);
 console.log(`Opposite direction in the text (flagged "check deadline"): ${tally.opposite.length} (${tally.opposite.join(', ') || 'none'})`);
-console.log(`No verdict (no "before"/"after" timing with a length of time, or no clear mention): ${tally.unknown.length}`);
+console.log(`No verdict (no "before"/"after" timing, or the text names neither its length of time nor its event): ${tally.unknown.length}`);
 for (const i of items.filter((x) => timingCheck(x, textByRef[String(x.ref)]) === 'opposite')) {
   console.log(`\nCondition ${i.ref}${i.sub || ''}: read as ${i.timing}, period "${i.period}", event "${i.trigger_event}"`);
   console.log(`  Text: ${textByRef[String(i.ref)].slice(0, 220)}`);

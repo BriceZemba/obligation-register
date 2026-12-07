@@ -25,3 +25,15 @@ test('no clear mention, or no length of time: no verdict', () => {
   assert.equal(timingCheck({ timing: 'after_event', period: 'same time' }, 'at the same time as publication'), 'unknown');
   assert.equal(timingCheck({ timing: 'periodic', period: '3 months' }, 'within 3 months of every anniversary'), 'unknown');
 });
+
+test('no length of time: the words around the event decide (Tarrawonga condition 36, second run)', () => {
+  const text = 'If, at any time after 5 years from the date of this approval, the person taking the action has not substantially commenced the action, then the person taking the action must not substantially commence the action without the written agreement of the Minister.';
+  assert.equal(timingCheck({ timing: 'before_event', period: '', trigger_event: 'date of approval' }, text), 'opposite');
+  assert.equal(timingCheck({ timing: 'after_event', period: '', trigger_event: 'date of approval' }, text), 'ok');
+});
+
+test('no length of time, correct direction or event not named: no false alert', () => {
+  const text = 'Prior to the commencement of the action, the approval holder must submit the plan for approval.';
+  assert.equal(timingCheck({ timing: 'before_event', period: '', trigger_event: 'commencement of the action' }, text), 'ok');
+  assert.equal(timingCheck({ timing: 'after_event', period: '', trigger_event: "Minister's direction" }, text), 'unknown');
+});
