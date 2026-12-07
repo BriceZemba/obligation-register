@@ -214,7 +214,9 @@ const App = () => {
   const [busy, setBusy] = useState(null);
   const [error, setError] = useState(null);
   const [registers, setRegisters] = useState(0);
-  const [editing, setEditing] = useState(null); // { key, ref label, quote, timing, period, trigger_event }
+  const [editing, setEditing] = useState(null); // { key, ref, label, quote, conditionText, timing, period, trigger_event }
+  const [restoredAt, setRestoredAt] = useState(null);
+  const [existing, setExisting] = useState(null); // work items of this approval already in the chosen space
   const timer = useRef(null);
 
   const call = async (name, payload, label) => {
@@ -231,15 +233,28 @@ const App = () => {
 
   useEffect(() => {
     invoke('listProjects').then((r) => (r.error ? setError(r.error) : setProjects(r.projects)));
+    // After a page reload, reopen the last extraction whose work items are not created yet.
+    invoke('lastJob').then((r) => {
+      if (!r || r.error || !r.job) return;
+      setSource(r.doc.source || 'sample');
+      setDoc(r.doc);
+      setApprovalName(r.doc.approval.name);
+      setJob(r.job);
+      setRestoredAt(r.at);
+      poll(r.job.jobId);
+    });
     return () => clearTimeout(timer.current);
   }, []);
 
   const reset = () => {
+    clearTimeout(timer.current);
     setDoc(null);
     setJob(null);
     setStatus(null);
     setPlan(null);
     setCreated(null);
+    setRestoredAt(null);
+    setExisting(null);
   };
 
   const findPdfs = async () => {
@@ -268,9 +283,12 @@ const App = () => {
   };
 
   const extract = async () => {
+    clearTimeout(timer.current);
     setStatus(null);
     setPlan(null);
     setCreated(null);
+    setRestoredAt(null);
+    setExisting(null);
     const r = await call('startExtraction', { docId: doc.docId, approvalName }, 'extract');
     if (r) {
       setJob(r);
@@ -303,8 +321,20 @@ const App = () => {
     setRegisters((n) => n + 1);
   };
 
-  const openEdit = (i) =>
-    setEditing({ key: i.key, label: condLabel(i), quote: i.quote, timing: i.timing, period: i.period || '', trigger_event: i.trigger_event || '' });
+  const chooseProject = async (p) => {
+    setProject(p);
+    setExisting(null);
+    if (!p || !job) return;
+    const r = await invoke('registerCheck', { jobId: job.jobId, projectKey: p.value });
+    if (r && !r.error && r.projectKey === p.value) setExisting(r);
+  };
+
+  const openEdit = (i) => {
+    setEditing({ key: i.key, ref: i.ref, label: condLabel(i), quote: i.quote, conditionText: null, timing: i.timing, period: i.period || '', trigger_event: i.trigger_event || '' });
+    invoke('conditionText', { jobId: job.jobId, ref: i.ref }).then((r) => {
+      if (r && !r.error && r.text) setEditing((e) => (e && e.key === i.key ? { ...e, conditionText: r.text } : e));
+    });
+  };
 
   const saveEdit = async () => {
     const r = await call('editDeadline', { jobId: job.jobId, key: editing.key, timing: editing.timing, period: editing.period, trigger_event: editing.trigger_event }, 'edit');
@@ -386,6 +416,11 @@ const App = () => {
       )}
       {doc && (
         <Step n={2} title="Extract the obligations">
+          {restoredAt && (
+            <SectionMessage appearance="information">
+              <Text>{`Reopened your last extraction (started ${new Date(restoredAt).toLocaleString()}). Your corrections are kept. To start over, read a document again in step 1.`}</Text>
+            </SectionMessage>
+          )}
           <SectionMessage appearance={doc.warnings.length ? 'warning' : 'information'}>
             <Text>
               {doc.scheme === 'blocks' ? `Read ${doc.count} text blocks` : `Found ${doc.count} numbered conditions`}{doc.totalPages ? ` on pages ${doc.firstPage} to ${doc.lastPage} of ${doc.totalPages}` : ''}, read in {Math.round(doc.ms / 100) / 10} s, without AI.
@@ -446,23 +481,30 @@ const App = () => {
               {`${opposite} ${opposite === 1 ? 'deadline says' : 'deadlines say'} "before" the event where the condition text says "after", or the reverse: marked "check deadline" in the table, with the label check-deadline.`}
             </Text>
           )}
-          <Text>Check a few rows in the table below against the approval: each row shows the clause quoted from the PDF under the obligation. If a deadline is wrong, click Edit in its row and correct it: the work item will say what the model had read. Then choose a project and create the work items.</Text>
+          <Text>Check a few rows in the table below against the approval: each row shows the clause quoted from the PDF under the obligation. If a deadline is wrong, click Edit in its row and correct it: the work item will say what the model had read. Then choose the Jira space for the register and create the work items.</Text>
           {editedCount > 0 && <Text>{`${editedCount} ${editedCount === 1 ? 'deadline was' : 'deadlines were'} corrected by you: marked "edited", with the label deadline-edited.`}</Text>}
-          {projects && projects.length === 0 && <Text>No Jira project on this site: create one first.</Text>}
+          {projects && projects.length === 0 && <Text>No Jira space on this site: create one first (Spaces, then Create space).</Text>}
           {projects && projects.length > 0 && (
             <Select
-              placeholder="Project for the register"
+              placeholder="Jira space for the register"
               value={project}
               options={projects.map((p) => ({ label: `${p.name} (${p.key})`, value: p.key }))}
-              onChange={setProject}
+              onChange={chooseProject}
             />
+          )}
+          {existing && existing.alreadyThere > 0 && !plan && (
+            <SectionMessage appearance="information">
+              <Text>
+                {`This approval already has a register in ${existing.projectKey}${existing.parentKey ? ` under ${existing.parentKey}` : ''}: ${existing.alreadyThere} of these ${items.length} obligations are already there and will be skipped; ${existing.toCreate} will be created. The model can split a condition differently from one run to the next: check those ${existing.toCreate} for near-duplicates before creating them.`}
+              </Text>
+            </SectionMessage>
           )}
           <Box>
             <Button appearance="primary" isDisabled={!project || !!busy || done} onClick={createRegister}>
               {busy && busy.startsWith('create')
                 ? `Creating work items… ${created ? created.keys.length : 0} of ${plan ? plan.toCreate : items.length} (about 2 minutes for 100)`
                 : busy === 'prepare'
-                  ? 'Checking the project…'
+                  ? 'Checking the space…'
                   : done
                     ? `Created ${created.keys.length} work items`
                     : `Create ${items.length} work items`}
@@ -477,7 +519,7 @@ const App = () => {
               </Text>
               {created.dropped && created.dropped.length > 0 && (
                 <Text>
-                  This project does not accept {created.dropped.join(' and ')} when a work item is created: those fields were left empty. The deadline rule is still in each description.
+                  This space does not accept {created.dropped.join(' and ')} when a work item is created: those fields were left empty. The deadline rule is still in each description.
                 </Text>
               )}
               {created.errors.length > 5 && <Text>{created.errors.length} work items were refused; the first 5 reasons:</Text>}
@@ -548,7 +590,14 @@ const App = () => {
             <ModalBody>
               <Stack space="space.150">
                 <Err msg={error} />
-                {editing.quote && <Text size="small" color="color.text.subtle">{`"${editing.quote.length > 400 ? `${editing.quote.slice(0, 400)}…` : editing.quote}"`}</Text>}
+                {editing.conditionText ? (
+                  <Stack space="space.050">
+                    <Text size="small" weight="bold">{`Full text of condition ${editing.ref}`}</Text>
+                    <Text size="small" color="color.text.subtle">{editing.conditionText.length > 3000 ? `${editing.conditionText.slice(0, 3000)}… (read the rest in the PDF)` : editing.conditionText}</Text>
+                  </Stack>
+                ) : (
+                  editing.quote && <Text size="small" color="color.text.subtle">{`"${editing.quote.length > 400 ? `${editing.quote.slice(0, 400)}…` : editing.quote}"`}</Text>
+                )}
                 <Stack space="space.050">
                   <Label labelFor="editTiming">Kind of deadline</Label>
                   <Select

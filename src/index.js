@@ -123,7 +123,7 @@ resolver.define('readDocument', wrap(async ({ payload }) => {
   }
   const docId = newId('doc');
   await saveDoc(docId, approval, conditions);
-  return {
+  const summary = {
     docId,
     approval,
     totalPages,
@@ -136,11 +136,13 @@ resolver.define('readDocument', wrap(async ({ payload }) => {
     note,
     ms: Date.now() - t0,
   };
+  await kvs.set(`${docId}:summary`, { ...summary, source: payload.source === 'sample' ? 'sample' : 'attachment' });
+  return summary;
 }));
 
 // ---------- 2. Extract obligations (async queue, one consumer call per chunk) ----------
 
-resolver.define('startExtraction', wrap(async ({ payload }) => {
+resolver.define('startExtraction', wrap(async ({ payload, context }) => {
   const doc = await loadDoc(payload.docId);
   if (!doc) throw new Error('document not found; read it again');
   const name = String(payload.approvalName || '').trim();
@@ -165,7 +167,21 @@ resolver.define('startExtraction', wrap(async ({ payload }) => {
   });
   const events = chunks.map((c, index) => ({ body: { jobId, index, model, conditions: c } }));
   for (let i = 0; i < events.length; i += 50) await queue.push(events.slice(i, i + 50)); // at most 50 events per push
+  if (context?.accountId) await kvs.set(lastKey(context.accountId), { jobId, docId: payload.docId, chunks: chunks.length, model, at: Date.now() });
   return { jobId, chunks: chunks.length, model };
+}));
+
+// The page reopens the user's last extraction after a reload, until its work items are created.
+const lastKey = (accountId) => `last:${accountId}`;
+const LAST_MS = 7 * 24 * 3600 * 1000;
+resolver.define('lastJob', wrap(async ({ context }) => {
+  if (!context?.accountId) return {};
+  const last = await kvs.get(lastKey(context.accountId));
+  if (!last || Date.now() - last.at > LAST_MS) return {};
+  if (await kvs.get(`${last.jobId}:plan`)) return {};
+  const [summary, meta] = await Promise.all([kvs.get(`${last.docId}:summary`), kvs.get(`${last.jobId}:meta`)]);
+  if (!summary || !meta) return {};
+  return { doc: { ...summary, approval: meta.approval }, job: { jobId: last.jobId, chunks: last.chunks, model: last.model }, at: last.at };
 }));
 
 export async function consumer(event) {
@@ -217,6 +233,15 @@ resolver.define('jobStatus', wrap(async ({ payload }) => {
     failedRefs,
     items: complete ? items : undefined,
   };
+}));
+
+// Full text of one condition, shown in the Edit window: the quote alone can leave out the words that set the deadline.
+resolver.define('conditionText', wrap(async ({ payload }) => {
+  const meta = await kvs.get(`${payload.jobId}:meta`);
+  if (!meta) throw new Error('extraction job not found');
+  const doc = await loadDoc(meta.docId);
+  const text = (doc?.conditions || []).find((c) => c.ref === payload.ref)?.text || '';
+  return { text };
 }));
 
 // A person corrects a deadline rule in the review table. Allowed until the work items are created.
@@ -311,21 +336,35 @@ async function createIssues(issueUpdates) {
   return { created: [...first.created, ...again.created], errors, dropped };
 }
 
+// Work items of this approval already in the chosen space (a second run of the same approval).
+async function existingRegister(projectKey, approval) {
+  const existing = await searchAll(`project = ${jqlString(projectKey)} AND issue.property[obligation].approval = ${jqlString(approval.ref || approval.name)}`, ['obligation']);
+  const keys = new Set(existing.map((i) => i.properties?.obligation?.key).filter(Boolean));
+  const parent = existing.find((i) => i.properties?.obligation?.kind === 'approval');
+  return { keys, parentKey: parent?.key || null };
+}
+
+resolver.define('registerCheck', wrap(async ({ payload }) => {
+  if (!payload.projectKey) return { alreadyThere: 0 };
+  const { meta, items } = await loadJob(payload.jobId);
+  const { keys, parentKey } = await existingRegister(payload.projectKey, meta.approval);
+  const alreadyThere = withKeys(items).filter((i) => keys.has(i.key)).length;
+  return { projectKey: payload.projectKey, parentKey, alreadyThere, inRegister: keys.size, toCreate: items.length - alreadyThere };
+}));
+
 resolver.define('prepareRegister', wrap(async ({ payload }) => {
   const { meta, items } = await loadJob(payload.jobId);
   const approval = meta.approval;
   const projectKey = payload.projectKey;
+  if (!projectKey) throw new Error('choose a Jira space');
   const m = await jiraJson(await api.asUser().requestJira(route`/rest/api/3/issue/createmeta/${projectKey}/issuetypes?maxResults=50`), 'issue types');
   const types = (m.issueTypes || m.values || []).filter((t) => !t.subtask);
   const task = types.find((t) => t.name === 'Task') || types.find((t) => (t.hierarchyLevel ?? 0) === 0) || types[0];
   const epic = types.find((t) => t.name === 'Epic' || t.hierarchyLevel === 1);
   if (!task) throw new Error(`no usable work type in ${projectKey}`);
 
-  if (!projectKey) throw new Error('choose a project');
-  const existing = await searchAll(`project = ${jqlString(projectKey)} AND issue.property[obligation].approval = ${jqlString(approval.ref || approval.name)}`, ['obligation']);
-  const existingKeys = new Set(existing.map((i) => i.properties?.obligation?.key).filter(Boolean));
-  const parent = existing.find((i) => i.properties?.obligation?.kind === 'approval');
-  let parentKey = parent?.key || null;
+  const { keys: existingKeys, parentKey: existingParent } = await existingRegister(projectKey, approval);
+  let parentKey = existingParent;
   let parentCreated = false;
   if (!parentKey && epic) {
     const r = await createIssues([
