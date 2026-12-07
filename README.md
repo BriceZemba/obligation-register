@@ -18,7 +18,7 @@
 
 | Criterion | Where to look |
 |---|---|
-| Technological implementation | [`manifest.yml`](manifest.yml) (global page, queue and consumer, LLM, entity property with 8 JQL aliases, Rovo agent and actions), [`src/lib/`](src/lib) (condition reader, deadlines, holidays, quote check, compliance statuses: pure functions, covered by 45 unit tests, `npm test`), [How Atlassian is used](#how-atlassian-is-used) |
+| Technological implementation | [`manifest.yml`](manifest.yml) (global page, queue and consumer, LLM, entity property with 8 JQL aliases, Rovo agent and actions), [`src/lib/`](src/lib) (condition reader, deadlines, holidays, quote and deadline-direction checks, compliance statuses: pure functions, covered by 62 unit tests, `npm test`), [How Atlassian is used](#how-atlassian-is-used) |
 | Design | [See it work](#see-it-work), the four numbered steps of the app page, [the agent's guardrails](#what-it-will-not-do) |
 | Potential impact | [The problem](#the-problem): all 5 failures of a 2024 government audit were missed deadlines; the app is checked against the tables operators publish |
 | Innovation | [Deadlines that start with an event](#how-it-works): the clock starts when the event is recorded, and the draft table says which conditions still wait for one |
@@ -31,8 +31,8 @@ Five minutes, with the public sample approval; no document of your own is needed
 1. Install with the [installation link](https://developer.atlassian.com/console/install/f6d8f70b-5220-4d54-b7bb-d08dc5f99799?signature=AYABeCjxDCs%2B2ZgOOEg7Yx06QO4AAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucByIlqKbTVcqw1IkanAyNI4AAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDBKVJElPcjSo1UhxoAIBEIA7djtIojxdUq%2FWCfOmJ4hiPcMXP%2F3HpBqOxpJL%2BIngyxkBJm8ghy5k7sdV%2BOtvjcXphBktG1pPm7LwYPMAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgFmlOeufpfFaZ8hwmgHcHv2AAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMKDvEW1aPo2Tw5VYJAgEQgDvk7vTDaMKP5uBAgW0i7v8EUFLllXE5EUThLz571fa0XfXgHdLsRVze2qKkN0S6ingpAAyMTyD%2F2lHySQAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAd%2BDVRT4%2Ffo%2FZbMXeLFOMAMAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAwyka1B9EUG%2F5vizNICARCAO4ju51WdZ9s%2Blobfpt1aH7LZfYYv5Mve3hPot4Ef5CYWXz1Umqt4LuSe0WBsT4Mhr9aXhphhLdxOrwS7AgAAAAAMAAAQAAAAAAAAAAAAAAAAAH0vgcWXm4kw4JkpDmchML3%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADLPrRYgTgUEMIg5dxyprXyUW2FkbOlAENZ%2B5rnlDO9zqYqb0yUaUya6DPtTxDmGTGtPYnFE7qpH0KrsyJJjH0%2FueSY%3D&product=jira&product=confluence) and open **Apps → Obligation register** in Jira.
 2. Keep **Sample: Narrabri Stage 3** and click **Read the conditions**. You should see 52 conditions on pages 2 to 9, read without AI.
 3. Click **Extract obligations**. In 30 seconds to 2 minutes you get about 99 obligations in a review table, with a line saying how many quotes were found word for word in their condition.
-4. Choose a project and click **Create work items**. Open the register with the link shown. Try JQL: `obligationAction = notify`.
-5. Open **Ask Rovo**, switch to the **Obligation Register** agent and try "The Impact Response Plan was approved today. Start the clocks." It lists the obligations tied to that event and asks you to confirm before it sets any date.
+4. Choose a project and click **Create work items**. Creating about 100 work items takes around 2 minutes; the button shows the progress, then stays disabled. Open the register with the link shown. Try JQL: `obligationAction = notify`.
+5. Open **Ask Rovo** and switch to the **Obligation Register** agent (if it is not in the list shown, type `Obligation` in the agent search). Try "The Impact Response Plan was approved today. Start the clocks." It lists the obligations tied to that event and asks you to confirm before it sets any date.
 6. In step 4 of the app page, choose the approval and a reporting period, click **Preview**, then **Create the Confluence page**.
 
 | One obligation, one work item | The agent answers what is due | The compliance table, drafted |
@@ -41,7 +41,7 @@ Five minutes, with the public sample approval; no document of your own is needed
 
 With your own approval: attach a text PDF to any work item, choose **A PDF attached to one of your work items**, type its key and click **Find PDFs**. Check the approval name the app proposes before extracting.
 
-If the install says "Installation failed" for Confluence, the site has no Confluence yet: add it at admin.atlassian.com → Apps → Add app → Confluence (the Free plan is enough), then open the installation link again and tick Confluence. Jira keeps working in the meantime.
+On a new site, Jira first shows a few welcome pop-ups: close them. If the install says "Installation failed" for Confluence, the site has no Confluence yet: add it at admin.atlassian.com → Apps → Add app → Confluence (the Free plan is enough), then open the installation link again and tick Confluence. Jira keeps working in the meantime.
 
 ## The problem
 
@@ -61,8 +61,8 @@ These misses are real. In its 2024 compliance audit of EPBC 2017/8072 (a road pr
 
 | Step | Where | What happens |
 |---|---|---|
-| 1. Read | Jira global page | Reads the approval PDF (a public sample, or any PDF attached to a work item) and finds the numbered conditions **without AI**: `1.`, `1)`, `1.1.1`, schedules that restart their numbering. Repeated or skipped numbers are reported, not hidden. Pages with no text (scanned) are named. |
-| 2. Extract | Forge LLM | Splits each condition into atomic obligations: action (notify, submit, publish, limit, monitor...), timing, deadline or frequency, triggering event, recipient, whether it applies only if something happens, and the **exact quote** with its page. The app then checks each quote word for word against the condition text. |
+| 1. Read | Jira global page | Reads the approval PDF (a public sample, or any PDF attached to a work item) and finds the numbered conditions **without AI**: `1.`, `1)`, `1.1.1`, inserted conditions such as `34A`, schedules that restart their numbering. In variation tables, the left column ("Original dated 11/3/2013") is removed from the condition text. Repeated or skipped numbers are reported, not hidden. Pages with no text (scanned) are named, and damaged characters are marked as unreadable. |
+| 2. Extract | Forge LLM | Splits each condition into atomic obligations: action (notify, submit, publish, limit, monitor...), timing, deadline or frequency, triggering event, recipient, whether it applies only if something happens, and the **exact quote** with its page. The app then checks each quote word for word against the condition text, flags quotes that look cut short, and flags deadlines read as "before" an event where the text says "after" (or the reverse). The review table shows each quoted clause under its obligation. |
 | 3. Review and create | Jira | You review the table, choose a project, and the app creates one work item per obligation under one parent per approval. Each item carries the quote, a field table, the full condition text and an indexed entity property, so JQL works: `obligationAction = notify`, `obligationCondition = "19"`. Running it again skips the obligations already in the register (same condition, sub-item and action). |
 | 4. Report | Confluence | Drafts the annual compliance table for a reporting period, in the layout operators publish (Condition, Requirement, Compliance status, Evidence). Each row links its work items and proposes a status from Jira data. **It never declares compliance**: it flags rows for a human to review, and names the conditions that are N/A only because no event is recorded. For those, it searches the work items and Confluence pages of the period for **signs of the event** and shows them to check. |
 
@@ -91,7 +91,8 @@ flowchart LR
 ```
 
 - **The reader runs before any AI.** Condition numbers come from the text, so a condition cannot be invented or merged by the model. The model only reads the conditions it is given and must return each one's reference; anything that does not map back is dropped.
-- **Quotes are checked after the AI.** [`src/lib/quote.js`](src/lib/quote.js) looks for each quote in its condition text, ignoring only typography (curly quotes, dashes, line breaks, case). A quote that is not found gets the label `quote-not-found` and a warning on the work item.
+- **Quotes are checked after the AI.** [`src/lib/quote.js`](src/lib/quote.js) looks for each quote in its condition text, ignoring only typography (curly quotes, dashes, line breaks, case). A quote that is not found gets the label `quote-not-found` and a warning on the work item. A quote found but cut short ("must publish a report on their") gets `quote-cut`.
+- **Deadline direction is checked against the text.** [`src/lib/timing.js`](src/lib/timing.js) finds the deadline's length of time in the condition text and reads the words around it. If the model said "before" and every mention says "after" (or the reverse), the row is marked "check deadline" and the work item gets `check-deadline`. It never changes the model's answer.
 - **Deadlines are computed, not generated.** [`src/lib/deadline.js`](src/lib/deadline.js) and [`src/lib/holidays.js`](src/lib/holidays.js) turn "5 business days", "6 months" or "30 August each year" into dates. Business days skip weekends and public holidays: Australia (national), New South Wales and the ACT, and the bank holidays of England and Wales, with Easter and substitute days. One-off dates with a year are kept exactly.
 - **Event-driven obligations wait for their event.** They have no due date until someone tells the agent the event happened; then each date comes from its rule, and a comment records the event and the rule. Before the yearly table proposes N/A for such a condition, the app searches the work items and Confluence pages of the period for the event's words ("approval" with "Water Management Plan", say) and shows what it finds as signs to check. A sign is never taken as the event: the user decides and starts the clock.
 - **Long documents:** conditions are stored in parts to stay within the Forge storage limit. A batch that never returns is reported as failed after 16 minutes instead of waiting forever.
@@ -117,7 +118,7 @@ Every Jira and Confluence call runs as the signed-in user (`asUser`): the app an
 - It never declares compliance. Every status in the table is a proposal, and the page says so at the top.
 - It never sets a due date on its own. The agent shows the obligations tied to an event and waits for the user to confirm the list and the date.
 - It never lets the model decide what a condition is. Numbering comes from the text; an obligation whose condition does not exist in the PDF is dropped.
-- It never hides a doubtful quote. A quote not found word for word is labelled and flagged on its work item.
+- It never hides a doubtful quote or deadline. A quote not found word for word, a quote cut short, and a deadline whose direction contradicts the text are labelled and flagged on the work item.
 - It never sends site data outside Atlassian. The only outside address is the public sample's download (`whitehavencoal.com.au`).
 
 ## Measured, not claimed
@@ -131,13 +132,14 @@ Every number below comes from a script or a read-back of Jira and Confluence thr
 | Replay of the 2024 department audit of EPBC 2017/8072 | The app's due date equals the auditor's on **5 of 5** non-compliant conditions. One case needs ACT public holidays: weekends only would give 21 Jan 2022 instead of 27 Jan ([output](evidence/audit_replay_act_2017_8072.txt)) | `node evidence/audit_replay_act_2017_8072.mjs .` |
 | Quotes checked against the condition text (Narrabri Forge extraction) | **98 of 98** found word for word. Control: with one word changed in each quote, 98 of 98 are flagged ([output](evidence/results/quote_check_narrabri.txt)) | `node evidence/quote_check.mjs .` |
 | Bank holidays of England and Wales against the official GOV.UK list, 2021 to 2029 | **75 of 75** computed, none added on a weekday ([output](evidence/results/uk_holidays_check.txt)) | `node evidence/uk_holidays_check.mjs .` |
-| Condition reader, no AI, on 6 permits from 2 countries | Narrabri 52/52, Vickery 37/37, Narrabri 2009 14/14, Tarrawonga 38/38, and two UK Environment Agency permits 48/48 and 52/52 (`1.1.1` numbering) | `node evidence/segment_check.mjs . approval.pdf` |
+| Condition reader, no AI, on 6 permits from 2 countries | Narrabri 52/52, Vickery 37/37, Narrabri 2009 17/17, Tarrawonga 41/41, and two UK Environment Agency permits 48/48 and 52/52 (`1.1.1` numbering). An outside tester found that the reader missed Tarrawonga's inserted conditions 34A to 34C, mixed its variation-table margin into the text and merged conditions 8 and 9 (printed with both numbers before their text). After the fix: 41 of 41, with the 8/9 split, a duplicated number and a damaged line reported in step 1; Narrabri 2009's 10A to 10C were missed the same way and are now read. Narrabri 2019/8427, the scored approval, reads exactly as before | `node evidence/segment_check.mjs . approval.pdf` |
+| Deadline direction against the condition text (Narrabri Forge extraction) | **28** "before"/"after" deadlines confirmed by the text, **1** flagged "check deadline" (condition 32: read as 5 years *before* the approval date, the text says "within 5 years from"), 69 with no length of time to check. Both human annotators also labelled condition 32 "before", but before a different event (the Minister's agreement): the flag asks for a review, it is not a proven error ([output](evidence/results/timing_check_narrabri.txt)) | `node evidence/timing_check.mjs .` |
 | Second permit against the operator's published compliance table (Vickery, EPBC 2016/7649, report for 2025) | **37 of 37** conditions have work items (62 in all). With no event recorded yet, the draft proposes "Not triggered (N/A)" for **13 of the 15** conditions the operator marked Not applicable. It also proposes N/A for 10 conditions the operator reports Compliant: their event happened (in 2025 or in an earlier year), and nobody had recorded it in Jira ([output](evidence/results/vickery_vs_operator_table.txt)) | `node evidence/vickery_operator_check.mjs . report.pdf` |
 | Signs of events on the same 23 N/A conditions, with the operator's own record of 2025 (the comments of its report) standing in for the site's pages | A sign is shown for **7 of the 10** conditions whose event happened, and for **0 of the 13** where it did not. Missed: two events from 2023 and 2024, and one written "SSD-7480" instead of "State development consent". The search terms were fixed before the first run ([output](evidence/results/event_signs_vickery.txt)) | `node evidence/event_signs_check.mjs . report.pdf` |
-| Unit tests of the pure functions (condition reader, quote check, deadlines, public holidays, due dates, compliance statuses, event search terms) | **42 of 42** pass; one test compares the England and Wales holidays with the GOV.UK file | `npm test` |
+| Unit tests of the pure functions (condition reader, quote and deadline-direction checks, deadlines, public holidays, due dates, compliance statuses, event search terms, the review table's deadline phrase) | **62 of 62** pass; one test compares the England and Wales holidays with the GOV.UK file | `npm test` |
 | End to end in Forge, Narrabri sample | 25-page PDF read in about 6 s, **99 obligations** extracted in 31.6 s, 99 work items created under one parent | Live run |
 | End to end in Forge, a UK permit attached to a work item | 48 conditions, 70 obligations in 25.5 s, 70 work items. `obligationCondition = "4.3.4"` returns "notify the Environment Agency ... within 14 days" | Live run |
-| End to end on an unseen PDF in a team-managed project | Narrabri 2009 variation (scanned cover page): 14 conditions in 3.4 s, 41 obligations in 27.4 s, 41 work items under the project's own parent type | Live run |
+| End to end on an unseen PDF in a team-managed project | Narrabri 2009 variation (scanned cover page), before the fix for inserted conditions: 14 conditions in 3.4 s, 41 obligations in 27.4 s, 41 work items under the project's own parent type | Live run |
 | Compliance table, Narrabri 2026 | 69 rows from 99 obligations, every row linked to its work items | Live run |
 | Install from the public link on a new Free site | Read, extract, create and the Confluence table all worked; Forge LLM runs on the Free plan | Live run |
 
@@ -148,6 +150,7 @@ Every number below comes from a script or a read-back of Jira and Confluence thr
 | Condition numbers come from the PDF text, not from the model | [`src/lib/segment.js`](src/lib/segment.js) | `evidence/segment_check.mjs` |
 | An obligation whose condition is not in the PDF is dropped | [`src/lib/extract.js`](src/lib/extract.js) `clean` | Every created work item maps to a condition read in step 1 |
 | A reworded or invented quote is flagged | [`src/lib/quote.js`](src/lib/quote.js) | `evidence/quote_check.mjs` (control: one changed word is caught 98 times out of 98) |
+| A deadline read in the wrong direction is flagged, never corrected silently | [`src/lib/timing.js`](src/lib/timing.js) | `evidence/timing_check.mjs` |
 | Business days skip the right public holidays | [`src/lib/holidays.js`](src/lib/holidays.js), [`src/lib/deadline.js`](src/lib/deadline.js) | `evidence/uk_holidays_check.mjs`, `evidence/deadline_check.mjs`, `evidence/audit_replay_act_2017_8072.mjs` |
 | N/A rows show signs of their event found in the period's work items and pages, never taken as the event | [`src/lib/events.js`](src/lib/events.js), `searchSigns` in [`src/compliance.js`](src/compliance.js) | `evidence/event_signs_check.mjs` |
 | The table never declares compliance and names the N/A rows that need an event checked | [`src/lib/compliance.js`](src/lib/compliance.js) `obligationStatus`, `toConfirm` | `evidence/vickery_operator_check.mjs` |
@@ -160,7 +163,9 @@ Every number below comes from a script or a read-back of Jira and Confluence thr
 - **Public holidays** are built in for Australia (national), New South Wales, the ACT, and England and Wales. Elsewhere business days skip weekends only, and the comment on the work item says so.
 - **Statuses in the compliance table are proposals** from Jira data (status, attachments, links, comments). A human decides compliance. Rows that are N/A only because no event is recorded say so and ask for confirmation.
 - **Events are found only where they are written.** The app searches the work items and Confluence pages of the period for each event and shows matches as signs to check (7 of 10 on Vickery 2025). An event written nowhere on the site, or in other words ("SSD-7480" for "State development consent"), stays N/A until someone confirms it. Conditions whose event is vague ("date of this approval") are not searched.
-- **Quotes are checked; the fields are not.** The quote is verified against the condition text. Action, timing and deadline come from the model and are measured above; check them against the quote on the work item.
+- **Quotes are checked; most fields are not.** The quote is verified against the condition text, and so is the direction of a deadline that has a length of time. Action, recipient, period and event come from the model and are measured above; check them against the quote, which the review table shows under each row.
+- **Two runs can differ.** The model is not fully deterministic: two extractions of the same Tarrawonga PDF gave 75 and 76 obligations. Condition numbers and quotes are checked each time; the split into obligations can vary by one or two.
+- **The reader depends on the PDF's layout.** It is checked on six permits (two layouts of Australian approvals, NSW consents, UK permits). A new layout can need a new rule, as Tarrawonga's variation table did; step 1 reports every assumption it made (split numbers, repeated or skipped numbers, unreadable lines) so they can be checked.
 
 ## Data and privacy
 
@@ -200,6 +205,7 @@ Re-run the checks from the repository root (no Atlassian account needed):
 ```sh
 npm test
 node evidence/quote_check.mjs .
+node evidence/timing_check.mjs .
 node evidence/uk_holidays_check.mjs .
 node evidence/deadline_check.mjs .
 node evidence/audit_replay_act_2017_8072.mjs .
