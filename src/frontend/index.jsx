@@ -356,6 +356,11 @@ const App = () => {
   const editedCount = items.filter((i) => i.edited).length;
   const canEdit = !plan && !busy;
   const done = !!(created && !busy && created.keys.length > 0);
+  const known = existing && project && existing.projectKey === project.value && !plan ? existing : null;
+  const isNew = (i) => !!(known && known.alreadyThere > 0 && known.newKeys && known.newKeys.includes(i.key));
+  const toCreateCount = known ? known.toCreate : items.length;
+  const newLabels = [...new Set(items.filter(isNew).map(condLabel))];
+  const newWhere = newLabels.length ? ` (${newLabels.length === 1 ? 'condition' : 'conditions'} ${newLabels.slice(0, 12).join(', ')}${newLabels.length > 12 ? '…' : ''})` : '';
   const extracting = job && status && !status.complete;
   const jql = plan ? `project = "${plan.projectKey}" AND obligationKind = "obligation" ORDER BY duedate ASC, created ASC` : '';
 
@@ -418,7 +423,7 @@ const App = () => {
         <Step n={2} title="Extract the obligations">
           {restoredAt && (
             <SectionMessage appearance="information">
-              <Text>{`Reopened your last extraction (started ${new Date(restoredAt).toLocaleString()}). Your corrections are kept. To start over, read a document again in step 1.`}</Text>
+              <Text>{`Reopened your last extraction (started ${new Date(restoredAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}). Your corrections are kept. To start over, read a document again in step 1.`}</Text>
             </SectionMessage>
           )}
           <SectionMessage appearance={doc.warnings.length ? 'warning' : 'information'}>
@@ -495,19 +500,21 @@ const App = () => {
           {existing && existing.alreadyThere > 0 && !plan && (
             <SectionMessage appearance="information">
               <Text>
-                {`This approval already has a register in ${existing.projectKey}${existing.parentKey ? ` under ${existing.parentKey}` : ''}: ${existing.alreadyThere} of these ${items.length} obligations are already there and will be skipped; ${existing.toCreate} will be created. The model can split a condition differently from one run to the next: check those ${existing.toCreate} for near-duplicates before creating them.`}
+                {existing.toCreate === 0
+                  ? `This approval already has a register in ${existing.projectKey}${existing.parentKey ? ` under ${existing.parentKey}` : ''}, and all ${items.length} obligations are already there: nothing new to create.`
+                  : `This approval already has a register in ${existing.projectKey}${existing.parentKey ? ` under ${existing.parentKey}` : ''}: ${existing.alreadyThere} of these ${items.length} obligations are already there and will be skipped. ${existing.toCreate === 1 ? 'The other one, marked "new" in the table, will be created' : `The other ${existing.toCreate}, marked "new" in the table, will be created`}${newWhere}. The model can split a condition differently from one run to the next: check ${existing.toCreate === 1 ? 'it' : 'them'} for near-duplicates first.`}
               </Text>
             </SectionMessage>
           )}
           <Box>
-            <Button appearance="primary" isDisabled={!project || !!busy || done} onClick={createRegister}>
+            <Button appearance="primary" isDisabled={!project || !!busy || done || toCreateCount === 0} onClick={createRegister}>
               {busy && busy.startsWith('create')
                 ? `Creating work items… ${created ? created.keys.length : 0} of ${plan ? plan.toCreate : items.length} (about 2 minutes for 100)`
                 : busy === 'prepare'
                   ? 'Checking the space…'
                   : done
                     ? `Created ${created.keys.length} work items`
-                    : `Create ${items.length} work items`}
+                    : `Create ${toCreateCount} work ${toCreateCount === 1 ? 'item' : 'items'}`}
             </Button>
           </Box>
           {plan && created && !busy && (
@@ -545,7 +552,19 @@ const App = () => {
             rows={items.map((i, n) => ({
               key: `r${n}`,
               cells: [
-                { key: 'c', content: doubtful(i) ? <Inline space="space.050"><Text>{condLabel(i)}</Text><Lozenge appearance="moved">quote?</Lozenge></Inline> : condLabel(i) },
+                {
+                  key: 'c',
+                  content:
+                    doubtful(i) || isNew(i) ? (
+                      <Inline space="space.050" shouldWrap>
+                        <Text>{condLabel(i)}</Text>
+                        {doubtful(i) && <Lozenge appearance="moved">quote?</Lozenge>}
+                        {isNew(i) && <Lozenge appearance="new">new</Lozenge>}
+                      </Inline>
+                    ) : (
+                      condLabel(i)
+                    ),
+                },
                 { key: 'p', content: i.page ? String(i.page) : '' },
                 { key: 'a', content: <Lozenge appearance={ACTION_COLOR[i.action]}>{i.action.replace('_', ' ')}</Lozenge> },
                 {

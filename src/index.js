@@ -348,8 +348,8 @@ resolver.define('registerCheck', wrap(async ({ payload }) => {
   if (!payload.projectKey) return { alreadyThere: 0 };
   const { meta, items } = await loadJob(payload.jobId);
   const { keys, parentKey } = await existingRegister(payload.projectKey, meta.approval);
-  const alreadyThere = withKeys(items).filter((i) => keys.has(i.key)).length;
-  return { projectKey: payload.projectKey, parentKey, alreadyThere, inRegister: keys.size, toCreate: items.length - alreadyThere };
+  const newKeys = withKeys(items).filter((i) => !keys.has(i.key)).map((i) => i.key);
+  return { projectKey: payload.projectKey, parentKey, alreadyThere: items.length - newKeys.length, inRegister: keys.size, toCreate: newKeys.length, newKeys };
 }));
 
 resolver.define('prepareRegister', wrap(async ({ payload }) => {
