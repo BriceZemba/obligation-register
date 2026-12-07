@@ -300,6 +300,7 @@ const App = () => {
     notFound: items.filter((i) => i.quoteCheck === 'notFound').length,
     cut: items.filter((i) => i.quoteCheck === 'found' && i.quoteCut).length,
   };
+  const opposite = items.filter((i) => i.direction === 'opposite').length;
   const doubtful = (i) => i.quoteCheck === 'notFound' || i.quoteCut;
   const done = !!(created && !busy && created.keys.length > 0);
   const extracting = job && status && !status.complete;
@@ -417,6 +418,11 @@ const App = () => {
               {quoteStats.cut > 0 ? ` ${quoteStats.cut} found ${quoteStats.cut === 1 ? 'quote looks' : 'quotes look'} cut short: marked "quote?" too, with the label quote-cut. Read the full condition for ${quoteStats.cut === 1 ? 'it' : 'them'}.` : ''}
             </Text>
           )}
+          {opposite > 0 && (
+            <Text>
+              {`${opposite} ${opposite === 1 ? 'deadline was' : 'deadlines were'} read as "before" the event where the condition text says "after", or the reverse: marked "check deadline" in the table, with the label check-deadline.`}
+            </Text>
+          )}
           <Text>Check a few rows in the table below against the approval: each row shows the clause quoted from the PDF under the obligation. Then choose a project and create the work items.</Text>
           {projects && projects.length === 0 && <Text>No Jira project on this site: create one first.</Text>}
           {projects && projects.length > 0 && (
@@ -487,7 +493,18 @@ const App = () => {
                     i.summary
                   ),
                 },
-                { key: 'w', content: whenText(i) },
+                {
+                  key: 'w',
+                  content:
+                    i.direction === 'opposite' ? (
+                      <Inline space="space.050" shouldWrap>
+                        <Text>{whenText(i)}</Text>
+                        <Lozenge appearance="moved">check deadline</Lozenge>
+                      </Inline>
+                    ) : (
+                      whenText(i)
+                    ),
+                },
                 { key: 'r', content: i.recipient === 'none' ? '' : i.recipient },
               ],
             }))}

@@ -1,0 +1,7 @@
+Obligations: 98
+Direction confirmed by the text: 28
+Opposite direction in the text (flagged "check deadline"): 1 (32)
+No verdict (no "before"/"after" timing with a length of time, or no clear mention): 69
+
+Condition 32: read as before_event, period "5 years", event "date of this approval"
+  Text: If the commencement of the Action does not occur within 5 years from the date of this approval, then the approval holder must not commence the Action without the prior written agreement of the Minister.

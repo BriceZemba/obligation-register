@@ -1,0 +1,27 @@
+// Direction check: "before" or "after" the event, compared with the condition text.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { timingCheck } from '../src/lib/timing.js';
+
+test('"after 5 years from the date of this approval" read as "before" is flagged (Tarrawonga condition 36)', () => {
+  const text = 'If, at any time after 5 years from the date of this approval, the person taking the action has not substantially commenced the action, then the person taking the action must not substantially commence the action without the written agreement of the Minister.';
+  assert.equal(timingCheck({ timing: 'before_event', period: '5 years' }, text), 'opposite');
+});
+
+test('"within 5 years from the date of this approval" read as "before" is flagged (Narrabri condition 32)', () => {
+  const text = 'If the commencement of the Action does not occur within 5 years from the date of this approval, then the approval holder must not commence the Action without the prior written agreement of the Minister.';
+  assert.equal(timingCheck({ timing: 'before_event', period: '5 years' }, text), 'opposite');
+  assert.equal(timingCheck({ timing: 'after_event', period: '5 years' }, text), 'ok');
+});
+
+test('correct directions pass', () => {
+  assert.equal(timingCheck({ timing: 'after_event', period: '5 business days' }, 'must notify the Department within 5 business days of becoming aware.'), 'ok');
+  assert.equal(timingCheck({ timing: 'before_event', period: '60 business days' }, 'must apply at least 60 business days before the expiry date of this approval.'), 'ok');
+  assert.equal(timingCheck({ timing: 'after_event', period: 'five (5) business days' }, 'within five (5) business days after approval of the plan'), 'ok');
+});
+
+test('no clear mention, or no length of time: no verdict', () => {
+  assert.equal(timingCheck({ timing: 'before_event', period: '5 years' }, 'must be done in good time.'), 'unknown');
+  assert.equal(timingCheck({ timing: 'after_event', period: 'same time' }, 'at the same time as publication'), 'unknown');
+  assert.equal(timingCheck({ timing: 'periodic', period: '3 months' }, 'within 3 months of every anniversary'), 'unknown');
+});

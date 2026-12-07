@@ -2,6 +2,7 @@
 import { chat, list } from '@forge/llm';
 import { PROMPT } from '../data';
 import { checkQuote, quoteLooksCut } from './quote.js';
+import { timingCheck } from './timing.js';
 
 export const ACTIONS = ['limit', 'notify', 'submit', 'publish', 'retain', 'implement', 'monitor', 'prepare', 'comply_external', 'other'];
 export const TIMINGS = ['ongoing', 'before_commencement', 'after_event', 'before_event', 'periodic', 'on_request'];
@@ -30,7 +31,7 @@ function clean(item, byRef) {
   const keys = Object.keys(byRef);
   const ref = byRef[raw] ? raw : keys.find((k) => k.toLowerCase() === raw.toLowerCase()) || keys.find((k) => digits(k) === digits(raw)) || raw;
   const quote = String(item.quote || '').trim().slice(0, 1500);
-  return {
+  const out = {
     ref,
     sub: String(item.sub || '').trim().toLowerCase().slice(0, 4),
     action: pick(item.action, ACTIONS, 'other'),
@@ -46,6 +47,9 @@ function clean(item, byRef) {
     page: byRef[ref]?.page || null,
     heading: byRef[ref]?.heading || '',
   };
+  // "before" where the condition text says "after", or the reverse: flagged for review.
+  out.direction = timingCheck(out, byRef[ref]?.text);
+  return out;
 }
 
 async function callOnce(model, conditions) {

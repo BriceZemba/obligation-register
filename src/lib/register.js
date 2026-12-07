@@ -107,6 +107,11 @@ export function describe(item, approval, conditionText) {
         ? 'Warning: the app did not find this quote word for word in the condition text. Compare it with the full text above before relying on it.'
         : '';
   if (check) content.push(para(text(check, item.quoteCheck === 'notFound' || item.quoteCut ? strong : undefined)));
+  if (item.direction === 'opposite') {
+    const said = item.timing === 'before_event' ? 'before' : 'after';
+    const other = said === 'before' ? 'after' : 'before';
+    content.push(para(text(`Check the deadline: it was read as "${said}" the event, but the condition text gives this period ${other} it. Correct the timing if needed.`, strong)));
+  }
   content.push(para(text('Extracted by the Forge LLM from the approval text.', [{ type: 'em' }])));
   return { type: 'doc', version: 1, content };
 }
@@ -118,6 +123,7 @@ export function issueFields(item, approval, { projectKey, issueTypeId, parentKey
   if (item.conditional === 'yes') labels.push('conditional');
   if (item.quoteCheck === 'notFound') labels.push('quote-not-found');
   if (item.quoteCheck === 'found' && item.quoteCut) labels.push('quote-cut');
+  if (item.direction === 'opposite') labels.push('check-deadline');
   const fields = {
     project: { key: projectKey },
     issuetype: { id: issueTypeId },
