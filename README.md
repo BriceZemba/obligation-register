@@ -70,7 +70,7 @@ These misses are real. In its 2024 compliance audit of EPBC 2017/8072 (a road pr
 
 | Action | Example request | What it does |
 |---|---|---|
-| `find-obligations` | "What must we notify the department about, and how fast?" | Filters the register by approval, condition, action, recipient, owner or text. |
+| `find-obligations` | "What must we notify the department about, and how fast?" | Filters the register by approval, condition, action, recipient, owner or text. When several approvals match and the question names none, it asks which one. |
 | `due-soon` | "What is due in the next 30 days?" | Lists overdue and upcoming obligations, and reminds you that event-driven ones have no date yet. |
 | `start-clock` | "The Impact Response Plan was approved today. Start the clocks." | Finds the obligations tied to that event, **asks you to confirm**, then sets each due date from its rule (for example 5 business days, skipping weekends and public holidays) and records the event in a comment. |
 | `draft-compliance-table` | "Draft the 2026 compliance table for Narrabri in the ENVC space." | Builds the table and creates the Confluence page, then asks whether the events of the N/A rows really did not happen, starting with those it found a sign of. |
