@@ -2,7 +2,7 @@
 // Used by the global page (resolvers) and by the Rovo agent (action).
 import api, { route } from '@forge/api';
 import { buildRows, pageStorage, summarise, toConfirm, STATUS } from './lib/compliance';
-import { eventTerms, jqlFor, cqlFor } from './lib/events';
+import { eventTerms, jqlFor, cqlFor, isOwnDraft, DRAFT_TITLE } from './lib/events';
 
 const json = { Accept: 'application/json', 'Content-Type': 'application/json' };
 
@@ -105,7 +105,7 @@ async function searchSigns(terms, periodStart, periodEnd) {
   if (page.ok) {
     const body = await page.json();
     for (const r of body.results || []) {
-      if (!r.content) continue;
+      if (!r.content || isOwnDraft(r.content.title || r.title)) continue;
       signs.push({ source: 'Confluence', title: r.content.title || r.title, date: String(r.lastModified || '').slice(0, 10), url: body._links?.base && r.url ? `${body._links.base}${r.url}` : undefined });
     }
   } else confluence = `HTTP ${page.status}`;
@@ -154,7 +154,7 @@ export async function draftTable({ approvalRef, periodStart, periodEnd, spaceId,
     signSearch: search,
   };
   if (!spaceId) return result;
-  const title = `Compliance table draft: ${approval.ref || approval.name}, ${periodStart} to ${periodEnd} (${generatedAt})`.slice(0, 250);
+  const title = `${DRAFT_TITLE}: ${approval.ref || approval.name}, ${periodStart} to ${periodEnd} (${generatedAt})`.slice(0, 250);
   const res = await api.asUser().requestConfluence(route`/wiki/api/v2/pages`, {
     method: 'POST',
     headers: json,

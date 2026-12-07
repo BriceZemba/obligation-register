@@ -1,7 +1,7 @@
 // Signs of events: search terms built from the trigger of an obligation.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { eventTerms, matches, jqlFor, cqlFor } from '../src/lib/events.js';
+import { eventTerms, matches, jqlFor, cqlFor, isOwnDraft } from '../src/lib/events.js';
 
 test('a named plan is searched with the event word', () => {
   const t = eventTerms('approval of the Water Management Plan by the NSW Planning Secretary');
@@ -44,4 +44,11 @@ test('JQL and CQL cover the period and leave out the app drafts', () => {
   const cql = cqlFor(t, '2025-01-01', '2025-12-31');
   assert.match(cql, /^type = page AND /);
   assert.match(cql, /title !~ "Compliance table draft"/);
+});
+
+test("the app's own Confluence drafts are never a sign, even when search ignores the title filter", () => {
+  assert.equal(isOwnDraft('Compliance table draft: EPBC 2019/8427, 2026-01-01 to 2026-12-31 (2026-12-05 19:48 UTC)'), true);
+  assert.equal(isOwnDraft('compliance table draft: Vickery'), true);
+  assert.equal(isOwnDraft('Impact Response Plan approved by the Minister'), false);
+  assert.equal(isOwnDraft(undefined), false);
 });

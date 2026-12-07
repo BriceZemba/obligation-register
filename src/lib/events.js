@@ -93,7 +93,14 @@ export function jqlFor(terms, periodStart, periodEnd) {
   return `${clause(terms, 'text')} AND created < ${q(dayAfter(periodEnd))} AND updated >= ${q(periodStart)} AND obligationKind IS EMPTY ORDER BY created DESC`;
 }
 
+// Title prefix of the app's own Confluence drafts. They quote every event, so they are never a sign.
+export const DRAFT_TITLE = 'Compliance table draft';
+
 // Confluence pages created or changed in the period that mention the event, except the app's own drafts.
 export function cqlFor(terms, periodStart, periodEnd) {
-  return `type = page AND ${clause(terms, 'text')} AND created < ${q(dayAfter(periodEnd))} AND lastmodified >= ${q(periodStart)} AND title !~ "Compliance table draft"`;
+  return `type = page AND ${clause(terms, 'text')} AND created < ${q(dayAfter(periodEnd))} AND lastmodified >= ${q(periodStart)} AND title !~ ${q(DRAFT_TITLE)}`;
 }
+
+// Confluence search does not always apply the title filter above (seen on a live site), so drafts are
+// also dropped from the results.
+export const isOwnDraft = (title) => String(title || '').trim().toLowerCase().startsWith(DRAFT_TITLE.toLowerCase());
