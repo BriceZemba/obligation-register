@@ -6,8 +6,11 @@
 // - flat: "1) ..." or "1. ..." numbered in sequence (Australian EPBC approvals, 2024 and older
 //   formats, including two-column variation tables whose left column, e.g.
 //   "Original dated 11/3/2013", ends up on the same line). Tolerates one skipped number
-//   and a number repeated by mistake in the source document, and reports both. Numbering that
+//   and a number repeated by mistake in the source document, and reports both. Inserted
+//   conditions "34A.", "34B." are read as their own conditions. Numbering that
 //   restarts under "SCHEDULE 2", "SCHEDULE 3"... (NSW development consents) gives refs "S3-12".
+//   In variation tables the left column ("Original", "Variation", "dated", "11/3/2013") is
+//   removed from the text first, so it does not end up inside the conditions.
 // - tiered: "1.1.1 ..." under "1.1 Heading" (UK Environment Agency permits and similar).
 // - blocks: when neither finds at least 3 conditions, the text is cut into page blocks so the
 //   model can still read it; the app then warns that refs are page blocks, not conditions.
@@ -21,7 +24,7 @@ const NOISE = [
   /^John Gorton Building/i,
   /^GPO Box/i,
 ];
-const STOP = [/^(part\s+[a-z]\s*[-–]\s*)?definitions\s*$/i, /^(annexure|attachment)\s+[a-z0-9]+\s*$/i];
+const STOP = [/^(part\s+[a-z]\s*[-–]\s*)?definitions\s*$/i, /^(date of\s+)?definitions attached to approval$/i, /^(annexure|attachment)\s+[a-z0-9]+\s*$/i];
 const TIERED_STOP = [/^schedule\s+\d+\s*[-–]/i, ...STOP];
 const SUB_ITEM = /^([a-z]|[ivx]+)[.)]\s/;
 const SCHEDULE_HEAD = /^SCHEDULE\s+(\d{1,2})$/; // upper case, alone on its line
@@ -36,7 +39,8 @@ function isHeading(s) {
   return letters.length > 3 && letters === letters.toUpperCase();
 }
 
-// Find condition number `n` at a line start, or after a left-column fragment on the same line.
+// Find condition number `n` ("12" or "34A") at a line start, or after a left-column fragment
+// on the same line.
 function findStart(line, n) {
   const re = new RegExp(`(^|\\s)${n}[.)](\\s+(?=[A-Z(])|$)`);
   const m = re.exec(line);
@@ -47,20 +51,76 @@ function findStart(line, n) {
   return { rest: line.slice(m.index + m[0].length) };
 }
 
+// Variation tables: a left column holds "Original" / "Variation", "dated" and a date beside
+// each condition. PDF text extraction mixes those words into the condition lines. When the
+// layout is recognised, they are removed line by line before reading.
+const MARGIN_LINE = /^[.;,]?\s*(original|variation|dated|as varied on|the date this|instrument|was signed|date of|decision|(date of |decision )?conditions attached to approval( decision)?)$/i;
+const DATE = /(?<!\d)\d{1,2}\/\d{1,2}\/\d{4}(?!\d)/g;
+
+function marginDates(pages) {
+  const lines = pages.flatMap((p) => String(p || '').split('\n').map(clean));
+  const tags = lines.filter((s) => /^(original|variation)\b/i.test(s)).length;
+  const dated = lines.filter((s) => /^dated\b/i.test(s)).length;
+  if (tags < 3 || dated < 3) return null;
+  // Dates of the left column: alone on a line, after "dated", or before a condition number.
+  const dates = new Set();
+  for (const s of lines) {
+    const m = /^(?:dated\s+)?(\d{1,2}\/\d{1,2}\/\d{4})(\s+\d{1,3}[A-Z]?[.)](\s|$)|$)/i.exec(s);
+    if (m) dates.add(m[1]);
+  }
+  return dates;
+}
+
+function stripMargin(s, dates) {
+  if (MARGIN_LINE.test(s)) return '';
+  let t = s;
+  // A date glued to a word or after a colon ("ecological15/10/2015", "include:11/3/2013").
+  t = clean(t.replace(DATE, (d, at) => (dates.has(d) || /[A-Za-z:]/.test(t.charAt(at - 1)) ? ' ' : d)));
+  let tag = false;
+  for (;;) {
+    const m = /^(original|variation|dated)\s+/i.exec(t + ' ');
+    if (!m) break;
+    if (/^(original|variation)/i.test(m[1])) tag = true;
+    t = (t + ' ').slice(m[0].length);
+  }
+  t = clean(t);
+  if (!t) return '';
+  // "Original Direct Offsets": a section heading written in the left column's row.
+  if (tag && !/^\d/.test(t) && t.length < 60 && !/[.;:,]$/.test(t) && /^[A-Z]/.test(t)) return t.toUpperCase();
+  return t;
+}
+
+// A line that is mostly symbols: damaged characters in the PDF (e.g. "nAmnnc:.tr:::ttpc:. f'nll...").
+// Rules ("_____") and contents lines with dot leaders ("1.2 Scope ........ 3") are not damaged text.
+export function isGarbled(line) {
+  if (/^[_\-=–—.\s]+$/.test(line)) return false;
+  const s = line.replace(/\s*\.{4,}[\s.]*\d*\s*$/, '');
+  if (s.length < 30) return false;
+  const odd = s.replace(/[A-Za-z0-9\s]/g, '').length;
+  return odd / s.length > 0.3 || (/:{3}|\.{5}/.test(s) && odd / s.length > 0.15);
+}
+const UNREADABLE = '[unreadable text in the PDF]';
+
 function segmentFlat(pages) {
   const conds = [];
   const notes = [];
   let cur = null;
   let heading = '';
   let last = 0; // last condition number read from the document
+  let letter = ''; // "A" after "34A.": inserted conditions keep the number and add a letter
   let schedule = ''; // "S3-" under "SCHEDULE 3": numbering restarts in each schedule
+  const dates = marginDates(pages);
   const open = (ref, page, rest) => {
+    const prev = cur;
     cur = { ref: schedule + ref, page, heading, text: rest };
+    // "8." and "9." printed one after the other, then both texts: the first paragraph goes to 8.
+    if (prev && !prev.text.trim() && !rest.trim()) cur.waiting = prev;
     conds.push(cur);
+    letter = '';
   };
   for (let p = 0; p < pages.length; p++) {
     for (const raw of pages[p].split('\n')) {
-      const s = clean(raw);
+      const s = dates ? stripMargin(clean(raw), dates) : clean(raw);
       if (isNoise(s)) continue;
       if (last && STOP.some((re) => re.test(s))) return { conditions: finish(conds), notes };
       const sch = SCHEDULE_HEAD.exec(s);
@@ -74,6 +134,13 @@ function segmentFlat(pages) {
       if (next) {
         last += 1;
         open(String(last), p + 1, next.rest);
+        continue;
+      }
+      const nextLetter = letter ? String.fromCharCode(letter.charCodeAt(0) + 1) : 'A';
+      next = last && letter < 'Z' ? findStart(s, `${last}${nextLetter}`) : null;
+      if (next) {
+        open(`${last}${nextLetter}`, p + 1, next.rest);
+        letter = nextLetter;
         continue;
       }
       if (last) {
@@ -105,7 +172,22 @@ function segmentFlat(pages) {
         heading = s.charAt(0) + s.slice(1).toLowerCase();
         continue;
       }
-      if (cur) cur.text += (SUB_ITEM.test(s) ? '\n' : ' ') + s;
+      if (!cur) continue;
+      if (cur.waiting && /[.;]$/.test(cur.text.trim()) && /^[A-Z]/.test(s) && !SUB_ITEM.test(s)) {
+        const prev = cur.waiting;
+        prev.text = cur.text;
+        cur.text = s;
+        cur.waiting = null;
+        notes.push(`Conditions ${prev.ref} and ${cur.ref} are printed with both numbers before their text (page ${cur.page}); the first paragraph is read as ${prev.ref}. Check the split.`);
+        continue;
+      }
+      if (isGarbled(s)) {
+        if (!cur.garbled) notes.push(`Condition ${cur.ref} contains unreadable characters on page ${p + 1} (damaged or scanned text). That part is marked ${UNREADABLE}: read it in the PDF.`);
+        cur.garbled = true;
+        cur.text += ` ${UNREADABLE}`;
+        continue;
+      }
+      cur.text += (SUB_ITEM.test(s) ? '\n' : ' ') + s;
     }
   }
   return { conditions: finish(conds), notes };
@@ -192,7 +274,10 @@ export function segmentConditions(pages) {
 }
 
 function finish(conds) {
-  for (const c of conds) c.text = c.text.replace(/[ \t]+/g, ' ').trim();
+  for (const c of conds) {
+    c.text = c.text.replace(/[ \t]+/g, ' ').trim();
+    delete c.waiting;
+  }
   return conds;
 }
 
