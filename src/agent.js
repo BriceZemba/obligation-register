@@ -51,10 +51,22 @@ function row(i, site) {
   };
 }
 
-const siteOf = (payload) => {
+// The site's address, for links to work items. Rovo gives it when the chat is opened from Jira or
+// Confluence; in the full-page Rovo chat it does not, so it is read from a Confluence reply
+// (_links.base, the same source as the draft page's link; no extra permission). Without it the
+// agent was writing placeholder links ("your-jira-instance.atlassian.net").
+async function siteOf(payload) {
   const url = payload?.context?.jira?.url || payload?.context?.confluence?.url;
-  return url ? new URL(url).origin : undefined;
-};
+  if (url) return new URL(url).origin;
+  try {
+    const res = await api.asUser().requestConfluence(route`/wiki/api/v2/spaces?limit=1`, { headers: { Accept: 'application/json' } });
+    if (!res.ok) return undefined;
+    const base = (await res.json())._links?.base;
+    return base ? new URL(base).origin : undefined;
+  } catch (e) {
+    return undefined;
+  }
+}
 
 const OPEN = 'obligationKind = "obligation" AND statusCategory != Done';
 
@@ -91,7 +103,7 @@ export async function findObligations(payload) {
     if (payload.text && quoteText(payload.text) !== '""') parts.push(`text ~ ${quoteText(payload.text)}`);
     const jql = `${parts.join(' AND ')} ORDER BY duedate ASC, key ASC`;
     const { issues, more } = await search(jql);
-    const site = siteOf(payload);
+    const site = await siteOf(payload);
     const approvals = approvalsIn(issues);
     const result = {
       count: issues.length + (more ? '+' : ''),
@@ -122,7 +134,7 @@ export async function findObligations(payload) {
 export async function dueSoon(payload) {
   try {
     const days = Math.max(1, Math.min(365, Number(payload.days) || 30));
-    const site = siteOf(payload);
+    const site = await siteOf(payload);
     const [due, waiting, unowned] = await Promise.all([
       search(`${OPEN} AND duedate <= ${days}d ORDER BY duedate ASC`),
       search(`${OPEN} AND duedate is EMPTY AND obligationTiming in ("after_event", "before_event")`, 1),
