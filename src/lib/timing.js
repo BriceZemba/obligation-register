@@ -34,9 +34,11 @@ function directions(text, len) {
 }
 
 // Without a length of time, the event itself: where the text names it ("the date of this
-// approval"), is it after "after", "from" or "following", or after "before" or "prior to"?
+// approval"), is it after "after" or "following", or after "before" or "prior to"? "From" is left
+// out here: "excised from the offset area" is a place, not a time (Tarrawonga condition 11).
+// "From" after a length of time ("5 years from the date") is read by the length method above.
 const STOP = new Set(['the', 'this', 'that', 'these', 'with', 'from', 'after', 'before', 'prior', 'each', 'every', 'any', 'their', 'which', 'under', 'been', 'being', 'into', 'upon', 'when', 'such', 'person', 'taking', 'action', 'holder']);
-const AFTER = /\b(after|from|following)\b/g;
+const AFTER = /\b(after|(?<!the )following)\b/g;
 const BEFORE = /\b(before|prior to|in advance of|ahead of)\b/g;
 
 function eventDirections(text, trigger) {

@@ -37,3 +37,9 @@ test('no length of time, correct direction or event not named: no false alert', 
   assert.equal(timingCheck({ timing: 'before_event', period: '', trigger_event: 'commencement of the action' }, text), 'ok');
   assert.equal(timingCheck({ timing: 'after_event', period: '', trigger_event: "Minister's direction" }, text), 'unknown');
 });
+
+test('no length of time: "from" or "the following" as a place is not a time (Tarrawonga condition 11)', () => {
+  const text = 'If the person taking the action proposes to undertake any action within areas secured under condition 6, then approval to undertake that action must be obtained in writing from the Minister. If the Minister agrees to the action within the offset areas, the area identified for the action must be excised from the offset area and alternative offsets secured by the person taking the action.';
+  assert.equal(timingCheck({ timing: 'before_event', period: '', trigger_event: 'proposed action within secured offset areas' }, text), 'unknown');
+  assert.equal(timingCheck({ timing: 'before_event', period: '', trigger_event: 'offset areas secured' }, 'The plan must list the following offset areas secured under condition 6.'), 'unknown');
+});
