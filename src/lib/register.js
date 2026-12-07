@@ -1,5 +1,7 @@
 // Build Jira work items for obligations. Pure functions, no API calls.
 import { regionOf } from './holidays.js';
+import { TIMING_LABEL } from './edit.js';
+import { whenText } from './when.js';
 
 const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
 
@@ -58,14 +60,6 @@ const ACTION_LABEL = {
   comply_external: 'Comply with another instrument',
   other: 'Other',
 };
-const TIMING_LABEL = {
-  ongoing: 'Ongoing (at all times)',
-  before_commencement: 'Before commencement',
-  after_event: 'Within a period after an event',
-  before_event: 'A period before an event',
-  periodic: 'Periodic',
-  on_request: 'On request',
-};
 
 // "34(a)" for sub-item a of condition 34, so it never reads like the inserted condition "34A".
 export function conditionLabel(item) {
@@ -109,9 +103,12 @@ export function describe(item, approval, conditionText) {
         : '';
   if (check) content.push(para(text(check, item.quoteCheck === 'notFound' || item.quoteCut ? strong : undefined)));
   if (item.direction === 'opposite') {
-    const said = item.timing === 'before_event' ? 'before' : 'after';
+    const said = item.timing === 'after_event' ? 'after' : 'before';
     const other = said === 'before' ? 'after' : 'before';
     content.push(para(text(`Check the deadline: it was read as "${said}" the event, but the condition text gives this period ${other} it. Correct the timing if needed.`, strong)));
+  }
+  if (item.edited) {
+    content.push(para(text(`Deadline rule corrected in the review before this work item was created. The Forge LLM had read: ${whenText({ ...item, ...item.edited })}.`, strong)));
   }
   content.push(para(text('Extracted by the Forge LLM from the approval text.', [{ type: 'em' }])));
   return { type: 'doc', version: 1, content };
@@ -125,6 +122,7 @@ export function issueFields(item, approval, { projectKey, issueTypeId, parentKey
   if (item.quoteCheck === 'notFound') labels.push('quote-not-found');
   if (item.quoteCheck === 'found' && item.quoteCut) labels.push('quote-cut');
   if (item.direction === 'opposite') labels.push('check-deadline');
+  if (item.edited) labels.push('deadline-edited');
   const fields = {
     project: { key: projectKey },
     issuetype: { id: issueTypeId },

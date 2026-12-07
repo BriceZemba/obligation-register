@@ -42,7 +42,7 @@ function row(i, site) {
     obligation: i.fields.summary.replace(/^\[[^\]]*\]\s*/, ''),
     action: o.action,
     timing: o.timing,
-    deadlineRule: [o.period, o.trigger && `${o.timing === 'before_event' ? 'before' : 'after'} ${o.trigger}`].filter(Boolean).join(' ') || o.timing,
+    deadlineRule: [o.period, o.trigger && `${o.timing === 'after_event' ? 'after' : o.timing === 'before_event' || o.timing === 'before_commencement' ? 'before' : 'from'} ${o.trigger}`].filter(Boolean).join(' ') || o.timing,
     recipient: o.recipient,
     onlyIf: o.conditional === 'yes',
     due: i.fields.duedate || null,

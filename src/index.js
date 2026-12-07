@@ -9,6 +9,7 @@ import { segmentReport, pagesWithoutText, pageList } from './lib/segment';
 import { extractChunk, pickModel } from './lib/extract';
 import { guessApproval, issueFields, obligationProperty } from './lib/register';
 import { refNumber } from './lib/compliance';
+import { editRecord, mergeEdit, originalOf, withEdits } from './lib/edit';
 import { CONDITIONS as SAMPLE_CONDITIONS } from './data';
 import { draftTable, listApprovals, listSpaces } from './compliance';
 
@@ -195,7 +196,9 @@ async function loadJob(jobId) {
     });
   }
   const done = parts.filter(Boolean);
-  const items = done.flatMap((p) => p.items).sort((a, b) => sortKey(a) - sortKey(b));
+  const sorted = done.flatMap((p) => p.items).sort((a, b) => sortKey(a) - sortKey(b));
+  // Deadline rules a person corrected in the review table replace the model's reading.
+  const items = withEdits(withKeys(sorted), await kvs.get(`${jobId}:edits`));
   const usage = done.reduce((s, p) => s + (p.usage?.total_tokens || 0), 0);
   return { meta, done, items, usage, failedRefs: done.flatMap((p) => p.failedRefs || []) };
 }
@@ -214,6 +217,24 @@ resolver.define('jobStatus', wrap(async ({ payload }) => {
     failedRefs,
     items: complete ? items : undefined,
   };
+}));
+
+// A person corrects a deadline rule in the review table. Allowed until the work items are created.
+resolver.define('editDeadline', wrap(async ({ payload }) => {
+  const { jobId, key } = payload;
+  if (await kvs.get(`${jobId}:plan`)) throw new Error('the work items are already being created: change the deadline on the work item itself');
+  const { meta, items } = await loadJob(jobId);
+  const item = items.find((i) => i.key === key);
+  if (!item) throw new Error('obligation not found; extract again');
+  const doc = await loadDoc(meta.docId);
+  const conditionText = (doc?.conditions || []).find((c) => c.ref === item.ref)?.text;
+  const original = originalOf(item);
+  const record = editRecord(original, payload, conditionText);
+  const edits = (await kvs.get(`${jobId}:edits`)) || {};
+  if (record) edits[key] = record;
+  else delete edits[key];
+  await kvs.set(`${jobId}:edits`, edits);
+  return { item: record ? mergeEdit(original, record) : original };
 }));
 
 // ---------- 3. Create the register in Jira ----------

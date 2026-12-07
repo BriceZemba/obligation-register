@@ -9,6 +9,12 @@ import ForgeReconciler, {
   Label,
   Link,
   Lozenge,
+  Modal,
+  ModalBody,
+  ModalFooter,
+  ModalHeader,
+  ModalTitle,
+  ModalTransition,
   ProgressBar,
   RadioGroup,
   SectionMessage,
@@ -19,6 +25,7 @@ import ForgeReconciler, {
 } from '@forge/react';
 import { invoke as bridgeInvoke } from '@forge/bridge';
 import { whenText } from '../lib/when';
+import { TIMING_CHOICES } from '../lib/edit';
 
 // "34(a)": sub-item a of condition 34, distinct from the inserted condition "34A".
 const condLabel = (i) => `${i.ref}${i.sub ? `(${i.sub})` : ''}`;
@@ -207,6 +214,7 @@ const App = () => {
   const [busy, setBusy] = useState(null);
   const [error, setError] = useState(null);
   const [registers, setRegisters] = useState(0);
+  const [editing, setEditing] = useState(null); // { key, ref label, quote, timing, period, trigger_event }
   const timer = useRef(null);
 
   const call = async (name, payload, label) => {
@@ -295,6 +303,16 @@ const App = () => {
     setRegisters((n) => n + 1);
   };
 
+  const openEdit = (i) =>
+    setEditing({ key: i.key, label: condLabel(i), quote: i.quote, timing: i.timing, period: i.period || '', trigger_event: i.trigger_event || '' });
+
+  const saveEdit = async () => {
+    const r = await call('editDeadline', { jobId: job.jobId, key: editing.key, timing: editing.timing, period: editing.period, trigger_event: editing.trigger_event }, 'edit');
+    if (!r) return;
+    setStatus((s) => ({ ...s, items: s.items.map((x) => (x.key === r.item.key ? r.item : x)) }));
+    setEditing(null);
+  };
+
   const items = status?.items || [];
   const counts = items.reduce((m, i) => ({ ...m, [i.action]: (m[i.action] || 0) + 1 }), {});
   const quoteStats = {
@@ -305,6 +323,8 @@ const App = () => {
   };
   const opposite = items.filter((i) => i.direction === 'opposite').length;
   const doubtful = (i) => i.quoteCheck === 'notFound' || i.quoteCut;
+  const editedCount = items.filter((i) => i.edited).length;
+  const canEdit = !plan && !busy;
   const done = !!(created && !busy && created.keys.length > 0);
   const extracting = job && status && !status.complete;
   const jql = plan ? `project = "${plan.projectKey}" AND obligationKind = "obligation" ORDER BY duedate ASC, created ASC` : '';
@@ -426,7 +446,8 @@ const App = () => {
               {`${opposite} ${opposite === 1 ? 'deadline was' : 'deadlines were'} read as "before" the event where the condition text says "after", or the reverse: marked "check deadline" in the table, with the label check-deadline.`}
             </Text>
           )}
-          <Text>Check a few rows in the table below against the approval: each row shows the clause quoted from the PDF under the obligation. Then choose a project and create the work items.</Text>
+          <Text>Check a few rows in the table below against the approval: each row shows the clause quoted from the PDF under the obligation. If a deadline is wrong, click Edit in its row and correct it: the work item will say what the model had read. Then choose a project and create the work items.</Text>
+          {editedCount > 0 && <Text>{`${editedCount} ${editedCount === 1 ? 'deadline was' : 'deadlines were'} corrected by you: marked "edited", with the label deadline-edited.`}</Text>}
           {projects && projects.length === 0 && <Text>No Jira project on this site: create one first.</Text>}
           {projects && projects.length > 0 && (
             <Select
@@ -498,15 +519,18 @@ const App = () => {
                 },
                 {
                   key: 'w',
-                  content:
-                    i.direction === 'opposite' ? (
-                      <Inline space="space.050" shouldWrap>
-                        <Text>{whenText(i)}</Text>
-                        <Lozenge appearance="moved">check deadline</Lozenge>
-                      </Inline>
-                    ) : (
-                      whenText(i)
-                    ),
+                  content: (
+                    <Inline space="space.050" shouldWrap alignBlock="center">
+                      <Text>{whenText(i)}</Text>
+                      {i.direction === 'opposite' && <Lozenge appearance="moved">check deadline</Lozenge>}
+                      {i.edited && <Lozenge appearance="success">edited</Lozenge>}
+                      {canEdit && (
+                        <Button appearance="subtle" spacing="compact" onClick={() => openEdit(i)}>
+                          Edit
+                        </Button>
+                      )}
+                    </Inline>
+                  ),
                 },
                 { key: 'r', content: i.recipient === 'none' ? '' : i.recipient },
               ],
@@ -514,6 +538,48 @@ const App = () => {
           />
         </Step>
       )}
+
+      <ModalTransition>
+        {editing && (
+          <Modal onClose={() => setEditing(null)}>
+            <ModalHeader>
+              <ModalTitle>{`Deadline of condition ${editing.label}`}</ModalTitle>
+            </ModalHeader>
+            <ModalBody>
+              <Stack space="space.150">
+                <Err msg={error} />
+                {editing.quote && <Text size="small" color="color.text.subtle">{`"${editing.quote.length > 400 ? `${editing.quote.slice(0, 400)}…` : editing.quote}"`}</Text>}
+                <Stack space="space.050">
+                  <Label labelFor="editTiming">Kind of deadline</Label>
+                  <Select
+                    inputId="editTiming"
+                    value={TIMING_CHOICES.find((c) => c.value === editing.timing)}
+                    options={TIMING_CHOICES}
+                    onChange={(o) => setEditing((e) => ({ ...e, timing: o.value }))}
+                  />
+                </Stack>
+                <Stack space="space.050">
+                  <Label labelFor="editPeriod">Length of time, frequency or date (for example: 5 business days, every 12 months, 30 June 2027)</Label>
+                  <Textfield id="editPeriod" name="editPeriod" defaultValue={editing.period} onChange={(e) => setEditing((x) => ({ ...x, period: e.target.value }))} />
+                </Stack>
+                <Stack space="space.050">
+                  <Label labelFor="editTrigger">Event that starts it (for example: approval of the Impact Response Plan, commencement of the action)</Label>
+                  <Textfield id="editTrigger" name="editTrigger" defaultValue={editing.trigger_event} onChange={(e) => setEditing((x) => ({ ...x, trigger_event: e.target.value }))} />
+                </Stack>
+                <Text size="small">{`Reads as: ${whenText(editing)}`}</Text>
+              </Stack>
+            </ModalBody>
+            <ModalFooter>
+              <Button appearance="subtle" onClick={() => setEditing(null)}>
+                Cancel
+              </Button>
+              <Button appearance="primary" isDisabled={busy === 'edit'} onClick={saveEdit}>
+                {busy === 'edit' ? 'Saving…' : 'Save'}
+              </Button>
+            </ModalFooter>
+          </Modal>
+        )}
+      </ModalTransition>
 
       <ComplianceTable refresh={registers} />
     </Stack>
