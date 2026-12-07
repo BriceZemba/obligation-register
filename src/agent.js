@@ -36,6 +36,7 @@ function row(i, site) {
     key: i.key,
     url: site ? `${site}/browse/${i.key}` : undefined,
     approval: o.approval,
+    approvalName: o.approvalName,
     condition: `${o.condition || ''}${o.sub || ''}`,
     page: o.page,
     obligation: i.fields.summary.replace(/^\[[^\]]*\]\s*/, ''),
@@ -56,6 +57,19 @@ const siteOf = (payload) => {
 };
 
 const OPEN = 'obligationKind = "obligation" AND statusCategory != Done';
+
+// Approvals present in a result, with how many of the result's obligations each one has.
+function approvalsIn(issues) {
+  const m = new Map();
+  for (const i of issues) {
+    const o = i.properties?.obligation || {};
+    const k = o.approval || '(none)';
+    const e = m.get(k) || { approval: k, name: o.approvalName || k, count: 0 };
+    e.count += 1;
+    m.set(k, e);
+  }
+  return [...m.values()];
+}
 
 // ---------- find-obligations (GET) ----------
 export async function findObligations(payload) {
@@ -78,12 +92,27 @@ export async function findObligations(payload) {
     const jql = `${parts.join(' AND ')} ORDER BY duedate ASC, key ASC`;
     const { issues, more } = await search(jql);
     const site = siteOf(payload);
-    return {
+    const approvals = approvalsIn(issues);
+    const result = {
       count: issues.length + (more ? '+' : ''),
       shown: Math.min(issues.length, MAX_LIST),
+      approvals,
       obligations: issues.slice(0, MAX_LIST).map((i) => row(i, site)),
       jql,
     };
+    if (!payload.approval && approvals.length > 1) {
+      // Several approvals and the question named none: the agent asks which one before listing.
+      let inRegister = [];
+      try {
+        inRegister = (await listApprovals()).map(({ ref, name, project }) => ({ approval: ref, name, project }));
+      } catch (e) {
+        inRegister = [];
+      }
+      result.askWhichApproval = true;
+      result.approvalsInRegister = inRegister; // most recently added first
+      result.note = `These results mix ${approvals.length} approvals and the question named none. Ask the user which approval they mean (most recently added first), unless they asked about all approvals.`;
+    }
+    return result;
   } catch (e) {
     return { error: String(e.message || e) };
   }
@@ -104,6 +133,7 @@ export async function dueSoon(payload) {
     return {
       today,
       windowDays: days,
+      approvals: approvalsIn(due.issues),
       overdue: rows.filter((r) => r.due < today),
       dueInWindow: rows.filter((r) => r.due >= today),
       moreThanShown: due.more,
