@@ -20,6 +20,9 @@ import ForgeReconciler, {
 import { invoke as bridgeInvoke } from '@forge/bridge';
 import { whenText } from '../lib/when';
 
+// "34(a)": sub-item a of condition 34, distinct from the inserted condition "34A".
+const condLabel = (i) => `${i.ref}${i.sub ? `(${i.sub})` : ''}`;
+
 // A call that fails (an error, or Forge stopping it after 25 seconds) becomes an error message,
 // so a button never stays on "Building…" with nothing on screen.
 const invoke = async (name, payload) => {
@@ -479,7 +482,7 @@ const App = () => {
             rows={items.map((i, n) => ({
               key: `r${n}`,
               cells: [
-                { key: 'c', content: doubtful(i) ? <Inline space="space.050"><Text>{`${i.ref}${i.sub}`}</Text><Lozenge appearance="moved">quote?</Lozenge></Inline> : `${i.ref}${i.sub}` },
+                { key: 'c', content: doubtful(i) ? <Inline space="space.050"><Text>{condLabel(i)}</Text><Lozenge appearance="moved">quote?</Lozenge></Inline> : condLabel(i) },
                 { key: 'p', content: i.page ? String(i.page) : '' },
                 { key: 'a', content: <Lozenge appearance={ACTION_COLOR[i.action]}>{i.action.replace('_', ' ')}</Lozenge> },
                 {

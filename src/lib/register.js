@@ -67,8 +67,9 @@ const TIMING_LABEL = {
   on_request: 'On request',
 };
 
+// "34(a)" for sub-item a of condition 34, so it never reads like the inserted condition "34A".
 export function conditionLabel(item) {
-  return `${item.ref}${item.sub ? item.sub : ''}`;
+  return `${item.ref}${item.sub ? `(${item.sub})` : ''}`;
 }
 
 export function describe(item, approval, conditionText) {

@@ -37,7 +37,7 @@ function row(i, site) {
     url: site ? `${site}/browse/${i.key}` : undefined,
     approval: o.approval,
     approvalName: o.approvalName,
-    condition: `${o.condition || ''}${o.sub || ''}`,
+    condition: `${o.condition || ''}${o.sub ? `(${o.sub})` : ''}`,
     page: o.page,
     obligation: i.fields.summary.replace(/^\[[^\]]*\]\s*/, ''),
     action: o.action,
@@ -83,8 +83,8 @@ export async function findObligations(payload) {
     if (payload.recipient) parts.push(`obligationRecipient = ${quoteJql(String(payload.recipient).toLowerCase())}`);
     if (payload.onlyIf === 'yes' || payload.onlyIf === 'no') parts.push(`obligationConditional = ${quoteJql(payload.onlyIf)}`);
     if (payload.condition) {
-      // "condition 2a" is stored as condition "2", sub "a".
-      const c = String(payload.condition).replace(/^(condition|cond\.?|c\.)\s*/i, '').trim().replace(/^(\d+)\s*\(?[a-z]\)?$/i, '$1');
+      // "condition 2a" or "2(a)" is stored as condition "2", sub "a"; "34A" (capital) is a condition of its own.
+      const c = String(payload.condition).replace(/^(condition|cond\.?|c\.)\s*/i, '').trim().replace(/^(\d+)\s*(?:\([a-z]\)|[a-z])$/, '$1');
       parts.push(`obligationCondition = ${quoteJql(c)}`);
     }
     if (truthy(payload.unownedOnly)) parts.push('assignee is EMPTY');
@@ -203,14 +203,14 @@ export async function startClock(payload) {
       await api.asUser().requestJira(route`/rest/api/3/issue/${i.key}/comment`, {
         method: 'POST',
         headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
-        body: JSON.stringify(adfComment(`Clock started: ${event} on ${eventDate}. Due ${due} (${rule}, condition ${o.condition}${o.sub || ''}).${holidayNote}`)),
+        body: JSON.stringify(adfComment(`Clock started: ${event} on ${eventDate}. Due ${due} (${rule}, condition ${o.condition}${o.sub ? `(${o.sub})` : ''}).${holidayNote}`)),
       });
       await api.asUser().requestJira(route`/rest/api/3/issue/${i.key}/properties/obligation`, {
         method: 'PUT',
         headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...o, clock: { eventDate, event, due } }),
       });
-      results.push({ key: i.key, updated: true, due, rule, region, condition: `${o.condition}${o.sub || ''}` });
+      results.push({ key: i.key, updated: true, due, rule, region, condition: `${o.condition}${o.sub ? `(${o.sub})` : ''}` });
     }
     const missing = keys.filter((k) => !issues.some((i) => i.key === k));
     return { eventDate, event, results, notFound: missing };
