@@ -57,6 +57,12 @@ The conditions that are easiest to miss are the ones that **only start when some
 
 These misses are real. In its 2024 compliance audit of EPBC 2017/8072 (a road project in the ACT), the Australian environment department found 5 of 28 conditions non-compliant. **All 5 were missed deadlines**: plans submitted 2 to 18 months late, a plan published 12 business days late, records sent 8 weeks late, compliance reports published after 30 August three years running. A national audit of offset conditions found 1 approval in 7 non-compliant or potentially non-compliant ([summary](https://www.hsfkramer.com/it/notes/environmentaustralia/2024-posts/env-offsets-audit-finds-non-comp-with-offset-cond-for-1-in-7-EPBC-approv)).
 
+An environmental compliance officer wrote about the app:
+
+> "Currently we maintain a manual Obligations Register in Excel and chase action owners via email, which gets messy fast when an approval has 30+ conditions and sub-clauses. Automating the initial breakdown into Jira with the exact quote, page number, and deadline rule would save a ton of setup time, and generating the Annual Compliance Report table automatically is where the real value is. My only caution would be making sure users can review and tweak the AI-extracted deadline rules before publishing, because regulatory wording around "commencement" or "business days" often has nuances."
+>
+> Environmental Compliance Officer (quoted with permission, by role only)
+
 ## What the app does
 
 | Step | Where | What happens |
@@ -164,6 +170,7 @@ Every number below comes from a script or a read-back of Jira and Confluence thr
 - **Statuses in the compliance table are proposals** from Jira data (status, attachments, links, comments). A human decides compliance. Rows that are N/A only because no event is recorded say so and ask for confirmation.
 - **Events are found only where they are written.** The app searches the work items and Confluence pages of the period for each event and shows matches as signs to check (7 of 10 on Vickery 2025). An event written nowhere on the site, or in other words ("SSD-7480" for "State development consent"), stays N/A until someone confirms it. Conditions whose event is vague ("date of this approval") are not searched.
 - **Quotes are checked; most fields are not.** The quote is verified against the condition text, and so is the direction of a deadline, when the text gives its length of time or names its event. Action, recipient, period and event come from the model and are measured above; check them against the quote, which the review table shows under each row.
+- **Extracted fields cannot be edited before the work items are created.** The review table shows each deadline under its quote and marks the doubtful ones; a wrong deadline is corrected afterwards on the work item, by its due date. The compliance officer quoted above asked for exactly this edit step.
 - **Two runs can differ.** The model is not fully deterministic: two extractions of the same Tarrawonga PDF gave 75 and 76 obligations. Condition numbers and quotes are checked each time; the split into obligations can vary by one or two.
 - **The reader depends on the PDF's layout.** It is checked on six permits (two layouts of Australian approvals, NSW consents, UK permits). A new layout can need a new rule, as Tarrawonga's variation table did; step 1 reports every assumption it made (split numbers, repeated or skipped numbers, unreadable lines) so they can be checked.
 
