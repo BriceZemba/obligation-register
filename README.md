@@ -172,7 +172,6 @@ Every number below comes from a script or a read-back of Jira and Confluence thr
 - **Accuracy against hand labels is measured on one approval** (Narrabri, two annotators; the second had seen the first sheet in an earlier round). Two checks use outside sources: the compliance tables the operator published for Narrabri (82 of 83 rows) and Vickery (37 of 37 conditions).
 - **The compliance table proposes; a person decides.** Statuses come from Jira data. An event is found only where it is written in the site's work items or Confluence pages, from three years before the period to its end: 10 of 10 on Vickery 2025, where the search was tuned, and 6 of 7 on Narrabri 2025, where 3 of 17 conditions whose event did not happen also get a sign to dismiss. A sign is a hint, never the event: the condition stays N/A until someone confirms it.
 - **Text PDFs only.** There is no OCR: scanned pages are named in step 1, never skipped silently.
-- **Tested on ten permits from two countries** (six Australian EPBC approvals, two Environment Agency permits from England, two SEPA permits from Scotland). A new layout can still need a new reading rule, as Tarrawonga's variation table and the SEPA tables did; step 1 reports every assumption it made. Business days use the public holidays of the region chosen in step 2 (each Australian state and territory, the four UK nations, Ireland, New Zealand); holidays kept only in part of a region are not counted, and anywhere else business days skip weekends only, which the work item says.
 
 ## Data and privacy
 
