@@ -167,8 +167,12 @@ export function guessApproval(pages, filename = '') {
   // UK Environment Agency permits: operator then facility right after the Regulations line.
   const regs = lines.findIndex((l) => /Environmental Permitting .*Regulations \d{4}/i.test(l));
   const ukName = !ref && epr && regs >= 0 && lines[regs + 2] ? `${lines[regs + 2]}, ${lines[regs + 1]}` : null;
-  const nameLine = ukName || lines.find((l) => /project|mine|extension/i.test(l) && l.length < 140 && !/^(proposed action|action)$/i.test(l));
-  const refText = ref ? `EPBC ${ref[1].replace(/\s+/g, '')}` : epr ? `EPR/${epr[1].replace(/\s+/g, '')}` : '';
+  // SEPA permits (Scotland): "Permit number: PPC/A/5001793", the site name on the line after "Site location:".
+  const ppc = head.match(/\bPPC\s*\/\s*([AB])\s*\/\s*(\d{5,8})\b/);
+  const site = all.findIndex((l) => /^Site location:?$/i.test(l));
+  const sepaName = !ref && !epr && ppc && site >= 0 && all[site + 1] ? all[site + 1] : null;
+  const nameLine = ukName || sepaName || lines.find((l) => /project|mine|extension/i.test(l) && l.length < 140 && !/^(proposed action|action)$/i.test(l));
+  const refText = ref ? `EPBC ${ref[1].replace(/\s+/g, '')}` : epr ? `EPR/${epr[1].replace(/\s+/g, '')}` : ppc ? `PPC/${ppc[1]}/${ppc[2]}` : '';
   const fromFile = String(filename).replace(/\.pdf$/i, '').replace(/[_]+/g, ' ').trim();
   const name = (nameLine || refText || fromFile || 'Approval').replace(/\(EPBC ref[^)]*\)/i, '').trim();
   return { ref: refText, name: refText && !name.includes(refText) ? `${name} (${refText})` : name, region: regionOf(pages.join('\n')) };

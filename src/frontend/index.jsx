@@ -26,6 +26,12 @@ import ForgeReconciler, {
 import { invoke as bridgeInvoke } from '@forge/bridge';
 import { whenText } from '../lib/when';
 import { TIMING_CHOICES } from '../lib/edit';
+import { REGIONS } from '../lib/regions';
+
+const REGION_OPTIONS = [
+  ...Object.entries(REGIONS).map(([value, label]) => ({ value, label })),
+  { value: 'none', label: 'None of these: weekends only' },
+];
 
 // "34(a)": sub-item a of condition 34, distinct from the inserted condition "34A".
 const condLabel = (i) => `${i.ref}${i.sub ? `(${i.sub})` : ''}`;
@@ -198,6 +204,9 @@ const ComplianceTable = ({ refresh }) => {
   );
 };
 
+const regionChoice = (code, guessed) =>
+  REGIONS[code] ? { value: code, label: REGIONS[code], guessed } : { value: 'none', label: 'None of these: weekends only', guessed };
+
 const App = () => {
   const [source, setSource] = useState('sample');
   const [issueKey, setIssueKey] = useState('');
@@ -205,6 +214,7 @@ const App = () => {
   const [attachment, setAttachment] = useState(null);
   const [doc, setDoc] = useState(null);
   const [approvalName, setApprovalName] = useState('');
+  const [region, setRegion] = useState(null); // { value, label, guessed }
   const [job, setJob] = useState(null);
   const [status, setStatus] = useState(null);
   const [projects, setProjects] = useState(null);
@@ -239,6 +249,7 @@ const App = () => {
       setSource(r.doc.source || 'sample');
       setDoc(r.doc);
       setApprovalName(r.doc.approval.name);
+      setRegion(regionChoice(r.doc.approval.region, false));
       setJob(r.job);
       setRestoredAt(r.at);
       poll(r.job.jobId);
@@ -272,6 +283,7 @@ const App = () => {
     if (r) {
       setDoc(r);
       setApprovalName(r.approval.name);
+      setRegion(regionChoice(r.approval.region, true));
     }
   };
 
@@ -289,7 +301,7 @@ const App = () => {
     setCreated(null);
     setRestoredAt(null);
     setExisting(null);
-    const r = await call('startExtraction', { docId: doc.docId, approvalName }, 'extract');
+    const r = await call('startExtraction', { docId: doc.docId, approvalName, region: region?.value || 'none' }, 'extract');
     if (r) {
       setJob(r);
       poll(r.jobId);
@@ -438,6 +450,19 @@ const App = () => {
           <Stack space="space.050">
             <Label labelFor="approvalName">Approval name: it names the parent work item of the register, correct it if needed</Label>
             <Textfield id="approvalName" name="approvalName" defaultValue={doc.approval.name} onChange={(e) => setApprovalName(e.target.value)} />
+          </Stack>
+          <Stack space="space.050">
+            <Label labelFor="region">Public holidays for deadlines in business days</Label>
+            <Select inputId="region" options={REGION_OPTIONS} value={region} onChange={(o) => setRegion(o && { ...o, guessed: false })} />
+            <Text size="small" color="color.text.subtle">
+              {region?.value === 'none'
+                ? region.guessed
+                  ? 'No region found in the document: choose the state or country of the action, or keep weekends only.'
+                  : 'Business days skip weekends only, and the work items say so.'
+                : region?.guessed
+                  ? 'Guessed from the document: change it if the action is elsewhere.'
+                  : 'A business day skips weekends and the public holidays of this region.'}
+            </Text>
           </Stack>
           <Box>
             <Button appearance="primary" isDisabled={!!busy || extracting} onClick={extract}>

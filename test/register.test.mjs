@@ -38,3 +38,11 @@ test('approval reference and name are read from the first page', () => {
   assert.equal(a.ref, 'EPBC 2019/8427');
   assert.match(a.name, /^Narrabri Underground Mine Stage 3 Extension Project/);
 });
+
+test('SEPA permit: reference PPC/A/... and the site name, region Scotland', () => {
+  const pages = ['Permit No: PPC/A/5001793\nNotice: Grant of Permit\nThis permit has been granted by the Scottish Environment Protection Agency (SEPA).\nPermit number: PPC/A/5001793\nSite location:\nCrofthead CO2 Recovery & Dry Ice Production Facility\nCrofthead Farm\n1.1.1 The permitted installation is described below.'];
+  const a = guessApproval(pages, 'permit.pdf');
+  assert.equal(a.ref, 'PPC/A/5001793');
+  assert.equal(a.name, 'Crofthead CO2 Recovery & Dry Ice Production Facility (PPC/A/5001793)');
+  assert.equal(a.region, 'GB-SCT');
+});

@@ -9,6 +9,7 @@ import { segmentReport, pagesWithoutText, pageList } from './lib/segment';
 import { extractChunk, pickModel } from './lib/extract';
 import { guessApproval, issueFields, obligationProperty } from './lib/register';
 import { refNumber } from './lib/compliance';
+import { REGIONS } from './lib/regions';
 import { editRecord, mergeEdit, originalOf, withEdits } from './lib/edit';
 import { CONDITIONS as SAMPLE_CONDITIONS } from './data';
 import { draftTable, listApprovals, listSpaces } from './compliance';
@@ -147,10 +148,14 @@ resolver.define('startExtraction', wrap(async ({ payload, context }) => {
   if (!doc) throw new Error('document not found; read it again');
   const name = String(payload.approvalName || '').trim();
   if (name) doc.approval = { ...doc.approval, name: name.slice(0, 200) };
+  // Public holidays for business-day deadlines: the user's choice in step 2 wins over the guess.
+  if (payload.region === 'none' || REGIONS[payload.region]) doc.approval = { ...doc.approval, region: payload.region };
   // The reference may only be in the name the user typed (e.g. a scanned cover page): "EPBC 2009/5003".
   if (!doc.approval.ref) {
     const m = doc.approval.name.match(/EPBC\s*(\d{4})\s*\/\s*(\d{3,5})/i) || doc.approval.name.match(/\bEPR\s*\/\s*([A-Z]{2}\d{4}[A-Z]{2})\b/i);
+    const ppc = doc.approval.name.match(/\bPPC\s*\/\s*([AB])\s*\/\s*(\d{5,8})\b/i);
     if (m) doc.approval.ref = m[2] ? `EPBC ${m[1]}/${m[2]}` : `EPR/${m[1].toUpperCase()}`;
+    else if (ppc) doc.approval.ref = `PPC/${ppc[1].toUpperCase()}/${ppc[2]}`;
   }
   const model = await pickModel();
   if (!model) throw new Error('no Forge LLM model is available right now; try again later');

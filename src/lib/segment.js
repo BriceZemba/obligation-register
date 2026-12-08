@@ -11,7 +11,8 @@
 //   restarts under "SCHEDULE 2", "SCHEDULE 3"... (NSW development consents) gives refs "S3-12".
 //   In variation tables the left column ("Original", "Variation", "dated", "11/3/2013") is
 //   removed from the text first, so it does not end up inside the conditions.
-// - tiered: "1.1.1 ..." under "1.1 Heading" (UK Environment Agency permits and similar).
+// - tiered: "1.1.1 ..." under "1.1 Heading" (UK Environment Agency permits, and SEPA PPC
+//   permits in Scotland, whose tables and explanatory notes are left out of the conditions).
 // - blocks: when neither finds at least 3 conditions, the text is cut into page blocks so the
 //   model can still read it; the app then warns that refs are page blocks, not conditions.
 
@@ -23,9 +24,14 @@ const NOISE = [
   /^DCCEEW\.gov\.au/i,
   /^John Gorton Building/i,
   /^GPO Box/i,
+  /^Permit (No|Number):?\s*PPC\/[AB]\/\d+$/i, // SEPA page header
+  /^PPC_[AB]_\d+_Permit_schedule$/i, // SEPA page footer
 ];
 const STOP = [/^(part\s+[a-z]\s*[-–]\s*)?definitions\s*$/i, /^(date of\s+)?definitions attached to approval$/i, /^(annexure|attachment)\s+[a-z0-9]+\s*$/i];
-const TIERED_STOP = [/^schedule\s+\d+\s*[-–]/i, ...STOP];
+const TIERED_STOP = [/^schedule\s+\d+\s*[-–]/i, /^EXPLANATORY NOTES\b/, ...STOP];
+// Inside a schedule, a table or a new numbered schedule title ends the condition above it
+// (SEPA permits): the table is not part of that condition's text.
+const TIERED_PAUSE = [/^Table\s+\d+(\.\d+)?\s*[-–:]/i, /^\d{1,2}\s+[A-Z][A-Z ,&()/-]{3,}$/];
 const SUB_ITEM = /^([a-z]|[ivx]+)[.)]\s/;
 const SCHEDULE_HEAD = /^SCHEDULE\s+(\d{1,2})$/; // upper case, alone on its line
 
@@ -226,6 +232,10 @@ function segmentTiered(pages) {
       const h = TIER_HEADING.exec(s);
       if (h) {
         heading = h[3];
+        continue;
+      }
+      if (TIERED_PAUSE.some((re) => re.test(s))) {
+        cur = null;
         continue;
       }
       if (cur) cur.text += (SUB_ITEM.test(s) ? '\n' : ' ') + s;

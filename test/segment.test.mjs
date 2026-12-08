@@ -139,3 +139,32 @@ test('without a variation table, words like "dated" stay in the text', () => {
   const pages = ['1. The holder must comply with the approval dated 22 January 2013.\n2. The holder must report.\n3. The holder must publish.'];
   assert.match(segmentReport(pages).conditions[0].text, /approval dated 22 January 2013/);
 });
+
+test('SEPA permits: page headers, tables and explanatory notes stay out of the conditions', () => {
+  const pages = [
+    [
+      '2.1 Waste Handling and Storage',
+      '2.1.1 The operator shall keep a record of the wastes stored. The said record shall be',
+      'Permit Number: PPC/A/5005379',
+      'Page 11 of 18',
+      'PPC_A_5001793_Permit_schedule',
+      'updated weekly.',
+      '2.1.2 The operator shall report the record to SEPA each year.',
+      'Table 2.1 – Reporting and Notification Requirements',
+      'Waste record',
+      '2.1.1 At least every',
+      '4 years',
+      '3 EMISSIONS TO AIR',
+      '3.1 Point Source Emissions',
+      '3.1.1 Emissions shall not exceed the limits in Table 3.1.',
+      'EXPLANATORY NOTES (These Explanatory Notes do not form part of the Permit)',
+      '1. BAT It should be noted that every permit has a BAT condition.',
+    ].join('\n'),
+  ];
+  const r = segmentReport(pages);
+  assert.equal(r.scheme, 'tiered');
+  assert.deepEqual(r.conditions.map((c) => c.ref), ['2.1.1', '2.1.2', '3.1.1']);
+  assert.equal(r.conditions[0].text, 'The operator shall keep a record of the wastes stored. The said record shall be updated weekly.');
+  assert.equal(r.conditions[1].text, 'The operator shall report the record to SEPA each year.');
+  assert.equal(r.conditions[2].text, 'Emissions shall not exceed the limits in Table 3.1.');
+});
