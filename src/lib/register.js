@@ -1,6 +1,6 @@
 // Build Jira work items for obligations. Pure functions, no API calls.
 import { regionOf } from './holidays.js';
-import { TIMING_LABEL } from './edit.js';
+import { TIMING_LABEL, changedParts } from './edit.js';
 import { whenText } from './when.js';
 
 const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
@@ -107,8 +107,15 @@ export function describe(item, approval, conditionText) {
     const other = said === 'before' ? 'after' : 'before';
     content.push(para(text(`Check the deadline: it says "${said}" the event, but the condition text gives this period ${other} it. Correct the timing if needed.`, strong)));
   }
-  if (item.edited) {
+  const changed = changedParts(item);
+  if (changed.includes('deadline')) {
     content.push(para(text(`Deadline rule corrected in the review before this work item was created. The Forge LLM had read: ${whenText({ ...item, ...item.edited })}.`, strong)));
+  }
+  if (changed.includes('action')) {
+    content.push(para(text(`Action corrected in the review before this work item was created. The Forge LLM had read: ${item.edited.action}.`, strong)));
+  }
+  if (changed.includes('recipient')) {
+    content.push(para(text(`Recipient corrected in the review before this work item was created. The Forge LLM had read: ${item.edited.recipient}.`, strong)));
   }
   content.push(para(text('Extracted by the Forge LLM from the approval text.', [{ type: 'em' }])));
   return { type: 'doc', version: 1, content };
@@ -122,7 +129,7 @@ export function issueFields(item, approval, { projectKey, issueTypeId, parentKey
   if (item.quoteCheck === 'notFound') labels.push('quote-not-found');
   if (item.quoteCheck === 'found' && item.quoteCut) labels.push('quote-cut');
   if (item.direction === 'opposite') labels.push('check-deadline');
-  if (item.edited) labels.push('deadline-edited');
+  for (const part of changedParts(item)) labels.push(`${part}-edited`);
   const fields = {
     project: { key: projectKey },
     issuetype: { id: issueTypeId },

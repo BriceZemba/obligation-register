@@ -4,9 +4,8 @@ import { PROMPT } from '../data';
 import { checkQuote, quoteLooksCut } from './quote.js';
 import { timingCheck } from './timing.js';
 
-export const ACTIONS = ['limit', 'notify', 'submit', 'publish', 'retain', 'implement', 'monitor', 'prepare', 'comply_external', 'other'];
-export const TIMINGS = ['ongoing', 'before_commencement', 'after_event', 'before_event', 'periodic', 'on_request'];
-export const RECIPIENTS = ['department', 'minister', 'website', 'none'];
+import { ACTIONS, TIMINGS, RECIPIENTS } from './vocab.js';
+export { ACTIONS, TIMINGS, RECIPIENTS };
 
 export async function pickModel() {
   const { models } = await list();

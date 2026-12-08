@@ -26,6 +26,7 @@ import ForgeReconciler, {
 import { invoke as bridgeInvoke } from '@forge/bridge';
 import { whenText } from '../lib/when';
 import { TIMING_CHOICES } from '../lib/edit';
+import { ACTION_CHOICES, RECIPIENT_CHOICES } from '../lib/vocab';
 import { REGIONS } from '../lib/regions';
 
 const REGION_OPTIONS = [
@@ -224,7 +225,7 @@ const App = () => {
   const [busy, setBusy] = useState(null);
   const [error, setError] = useState(null);
   const [registers, setRegisters] = useState(0);
-  const [editing, setEditing] = useState(null); // { key, ref, label, quote, conditionText, timing, period, trigger_event }
+  const [editing, setEditing] = useState(null); // { key, ref, label, quote, conditionText, action, recipient, timing, period, trigger_event }
   const [restoredAt, setRestoredAt] = useState(null);
   const [existing, setExisting] = useState(null); // work items of this approval already in the chosen space
   const timer = useRef(null);
@@ -342,14 +343,14 @@ const App = () => {
   };
 
   const openEdit = (i) => {
-    setEditing({ key: i.key, ref: i.ref, label: condLabel(i), quote: i.quote, conditionText: null, timing: i.timing, period: i.period || '', trigger_event: i.trigger_event || '' });
+    setEditing({ key: i.key, ref: i.ref, label: condLabel(i), quote: i.quote, conditionText: null, action: i.action, recipient: i.recipient || 'none', timing: i.timing, period: i.period || '', trigger_event: i.trigger_event || '' });
     invoke('conditionText', { jobId: job.jobId, ref: i.ref }).then((r) => {
       if (r && !r.error && r.text) setEditing((e) => (e && e.key === i.key ? { ...e, conditionText: r.text } : e));
     });
   };
 
   const saveEdit = async () => {
-    const r = await call('editDeadline', { jobId: job.jobId, key: editing.key, timing: editing.timing, period: editing.period, trigger_event: editing.trigger_event }, 'edit');
+    const r = await call('editDeadline', { jobId: job.jobId, key: editing.key, action: editing.action, recipient: editing.recipient, timing: editing.timing, period: editing.period, trigger_event: editing.trigger_event }, 'edit');
     if (!r) return;
     setStatus((s) => ({ ...s, items: s.items.map((x) => (x.key === r.item.key ? r.item : x)) }));
     setEditing(null);
@@ -511,8 +512,8 @@ const App = () => {
               {`${opposite} ${opposite === 1 ? 'deadline says' : 'deadlines say'} "before" the event where the condition text says "after", or the reverse: marked "check deadline" in the table, with the label check-deadline.`}
             </Text>
           )}
-          <Text>Check a few rows in the table below against the approval: each row shows the clause quoted from the PDF under the obligation. If a deadline is wrong, click Edit in its row and correct it: the work item will say what the model had read. Then choose the Jira space for the register and create the work items.</Text>
-          {editedCount > 0 && <Text>{`${editedCount} ${editedCount === 1 ? 'deadline was' : 'deadlines were'} corrected by you: marked "edited", with the label deadline-edited.`}</Text>}
+          <Text>Check a few rows in the table below against the approval: each row shows the clause quoted from the PDF under the obligation. If an action, a recipient or a deadline is wrong, click Edit in its row and correct it: the work item will say what the model had read. Then choose the Jira space for the register and create the work items.</Text>
+          {editedCount > 0 && <Text>{`${editedCount} ${editedCount === 1 ? 'obligation was' : 'obligations were'} corrected by you: marked "edited", with the label deadline-edited, action-edited or recipient-edited.`}</Text>}
           {projects && projects.length === 0 && <Text>No Jira space on this site: create one first (Spaces, then Create space).</Text>}
           {projects && projects.length > 0 && (
             <Select
@@ -629,7 +630,7 @@ const App = () => {
         {editing && (
           <Modal onClose={() => setEditing(null)}>
             <ModalHeader>
-              <ModalTitle>{`Deadline of condition ${editing.label}`}</ModalTitle>
+              <ModalTitle>{`Obligation of condition ${editing.label}`}</ModalTitle>
             </ModalHeader>
             <ModalBody>
               <Stack space="space.150">
@@ -642,6 +643,24 @@ const App = () => {
                 ) : (
                   editing.quote && <Text size="small" color="color.text.subtle">{`"${editing.quote.length > 400 ? `${editing.quote.slice(0, 400)}…` : editing.quote}"`}</Text>
                 )}
+                <Stack space="space.050">
+                  <Label labelFor="editAction">Action</Label>
+                  <Select
+                    inputId="editAction"
+                    value={ACTION_CHOICES.find((c) => c.value === editing.action)}
+                    options={ACTION_CHOICES}
+                    onChange={(o) => setEditing((e) => ({ ...e, action: o.value }))}
+                  />
+                </Stack>
+                <Stack space="space.050">
+                  <Label labelFor="editRecipient">Who receives it</Label>
+                  <Select
+                    inputId="editRecipient"
+                    value={RECIPIENT_CHOICES.find((c) => c.value === editing.recipient)}
+                    options={RECIPIENT_CHOICES}
+                    onChange={(o) => setEditing((e) => ({ ...e, recipient: o.value }))}
+                  />
+                </Stack>
                 <Stack space="space.050">
                   <Label labelFor="editTiming">Kind of deadline</Label>
                   <Select

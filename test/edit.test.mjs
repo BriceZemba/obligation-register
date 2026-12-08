@@ -1,7 +1,7 @@
-// Deadline rules corrected in the review table before the work items are created.
+// Deadline rules, actions and recipients corrected in the review table before the work items are created.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cleanEdit, editRecord, mergeEdit, originalOf, withEdits } from '../src/lib/edit.js';
+import { cleanEdit, editRecord, mergeEdit, originalOf, withEdits, changedParts } from '../src/lib/edit.js';
 import { issueFields, obligationProperty } from '../src/lib/register.js';
 
 // Tarrawonga condition 36, as one run of the model read it ("5 years before the date of approval").
@@ -14,7 +14,8 @@ test('a correction replaces the reading, keeps the model one, and re-checks the 
   const item = mergeEdit(MODEL, record);
   assert.equal(item.timing, 'after_event');
   assert.equal(item.direction, 'ok');
-  assert.deepEqual(item.edited, { timing: 'before_event', period: '5 years', trigger_event: 'date of approval', direction: 'opposite' });
+  assert.deepEqual(item.edited, { timing: 'before_event', period: '5 years', trigger_event: 'date of approval', direction: 'opposite', action: 'limit', recipient: 'minister' });
+  assert.deepEqual(changedParts(item), ['deadline']);
   assert.deepEqual(originalOf(item), MODEL);
 });
 
@@ -47,4 +48,35 @@ test('the work item says what was corrected, and the property holds the correcte
   assert.match(text, /corrected in the review/);
   assert.match(text, /5 years before date of approval/);
   assert.equal(obligationProperty(item, { ref: 'EPBC 2011/5923', name: 'Tarrawonga' }).timing, 'after_event');
+});
+
+test('the action and the recipient can be corrected too, and the work item says so', () => {
+  const record = editRecord(MODEL, { timing: MODEL.timing, period: MODEL.period, trigger_event: MODEL.trigger_event, action: 'implement', recipient: 'none' }, TEXT);
+  const item = mergeEdit(MODEL, record);
+  assert.equal(item.action, 'implement');
+  assert.equal(item.recipient, 'none');
+  assert.equal(item.timing, 'before_event'); // deadline untouched
+  assert.deepEqual(changedParts(item), ['action', 'recipient']);
+  assert.deepEqual(originalOf(item), MODEL);
+  const fields = issueFields(item, { ref: 'EPBC 2011/5923', name: 'Tarrawonga' }, { projectKey: 'TST', issueTypeId: '1', conditionText: TEXT, today: new Date('2026-12-07') });
+  assert.ok(fields.labels.includes('action-implement'));
+  assert.ok(fields.labels.includes('action-edited'));
+  assert.ok(fields.labels.includes('recipient-edited'));
+  assert.ok(!fields.labels.includes('deadline-edited'));
+  const text = JSON.stringify(fields.description);
+  assert.match(text, /Action corrected in the review.*had read: limit/);
+  assert.match(text, /Recipient corrected in the review.*had read: minister/);
+  assert.equal(obligationProperty(item, { ref: 'EPBC 2011/5923', name: 'Tarrawonga' }).action, 'implement');
+});
+
+test('only known actions and recipients are accepted', () => {
+  assert.throws(() => cleanEdit({ timing: 'ongoing', action: 'dance' }), /unknown action/);
+  assert.throws(() => cleanEdit({ timing: 'ongoing', recipient: 'mayor' }), /unknown recipient/);
+});
+
+test('a correction saved before action and recipient could be edited still applies', () => {
+  const out = withEdits([MODEL], { '36||limit|1': { timing: 'after_event', period: '5 years', trigger_event: 'date of approval', direction: 'ok' } });
+  assert.equal(out[0].action, 'limit');
+  assert.equal(out[0].recipient, 'minister');
+  assert.deepEqual(changedParts(out[0]), ['deadline']);
 });

@@ -253,10 +253,11 @@ resolver.define('conditionText', wrap(async ({ payload }) => {
   return { text };
 }));
 
-// A person corrects a deadline rule in the review table. Allowed until the work items are created.
+// A person corrects a deadline rule, an action or a recipient in the review table. Allowed until the
+// work items are created.
 resolver.define('editDeadline', wrap(async ({ payload }) => {
   const { jobId, key } = payload;
-  if (await kvs.get(`${jobId}:plan`)) throw new Error('the work items are already being created: change the deadline on the work item itself');
+  if (await kvs.get(`${jobId}:plan`)) throw new Error('the work items are already being created: make the change on the work item itself');
   const { meta, items } = await loadJob(jobId);
   const item = items.find((i) => i.key === key);
   if (!item) throw new Error('obligation not found; extract again');
