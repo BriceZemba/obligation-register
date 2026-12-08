@@ -1,5 +1,5 @@
 Vickery 2025: the draft proposes N/A for 23 conditions; the operator reports 10 of them Compliant (the event happened) and 13 Not applicable.
-Documents: 18 operator comments that mention a year up to 2025 (of 37). Defined terms read from the approval: 27.
+Documents: 18 operator comments that mention a year from 2022 to 2025 (of 37). Defined terms read from the approval: 27.
 Event happened: a sign is shown for 10 of 10 [3, 4, 6, 7, 17, 18, 20, 23, 36, 37]
   no sign: []
 Event did not happen: a sign is shown for 0 of 13 [] (to be dismissed by the user)

@@ -26,6 +26,8 @@ test('specific events are searched alone; vague triggers are not searched', () =
   // "Action" is too generic: on the demo site it matched unrelated Confluence pages.
   assert.equal(eventTerms('completion of the Action'), null);
   assert.equal(eventTerms(''), null);
+  // Words of time say when, not what: on the demo site "occurring within" matched unrelated pages.
+  assert.equal(eventTerms('commencement of the Action not occurring within 5 years of the approval date'), null);
 });
 
 test('event words match whole words only', () => {
@@ -40,12 +42,13 @@ test('JQL and CQL cover the period and leave out the app drafts', () => {
   assert.match(jql, /text ~ "approval" OR text ~ "approved"/);
   assert.match(jql, /text ~ "\\"Water Management Plan\\""/);
   // No lower bound: an event of an earlier year (credits retired in 2024) still started its clock.
-  assert.match(jql, /created < "2026-01-01" AND obligationKind/);
-  assert.doesNotMatch(jql, /updated >=/);
+  // Three years back, not more: older pages are mostly unrelated.
+  assert.match(jql, /created < "2026-01-01" AND updated >= "2022-01-01" AND obligationKind/);
   assert.match(jql, /ORDER BY created DESC$/);
   assert.match(jql, /AND obligationKind IS EMPTY/); // the register's own work items quote the event
   const cql = cqlFor(t, '2025-01-01', '2025-12-31');
   assert.match(cql, /^type = page AND /);
+  assert.match(cql, /lastmodified >= "2022-01-01"/);
   assert.match(cql, /title !~ "Compliance table draft"/);
 });
 

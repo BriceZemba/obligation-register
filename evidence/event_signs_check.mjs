@@ -7,8 +7,9 @@
 // The app searches the site's work items and Confluence pages up to the end of the period for each
 // event and shows what it finds as signs to check. This script measures the search terms on the
 // operator's own record: the "Comments" column of its EPBC compliance report for 2025 (Table A-1), one
-// document per condition, kept when it mentions a year up to 2025 (an event of an earlier year, such as
-// credits retired in 2024, still started its clock). A condition gets a sign when any document matches
+// document per condition, kept when it mentions a year from 2022 to 2025, the app's look-back of three
+// years before the period (an event of an earlier year, such as credits retired in 2024, still started
+// its clock). A condition gets a sign when any document matches
 // the terms of any of its triggers (the same terms the app sends to Jira and CQL), built with the terms
 // the approval defines when its PDF is given.
 // First run (search terms fixed before it, documents of 2025 only, no defined terms):
@@ -49,7 +50,7 @@ starts.forEach((at, i) => {
   operator[i + 1] = s[1];
   comments[i + 1] = segment.slice(s.index + s[0].length).replace(/\s+/g, ' ').trim();
 });
-const docs = Object.entries(comments).filter(([, c]) => /\b20(?:0\d|1\d|2[0-5])\b/.test(c));
+const docs = Object.entries(comments).filter(([, c]) => /\b202[2-5]\b/.test(c));
 
 // 2. The app's N/A proposals, as in vickery_operator_check.mjs.
 const lines = (f) => readFileSync(path.join(app, 'evidence/data', f), 'utf8').trim().split(/\r?\n/).slice(1);
@@ -83,7 +84,7 @@ for (const c of na) {
 }
 const flagged = (list) => list.filter((c) => signs[c].length);
 console.log(`Vickery 2025: the draft proposes N/A for ${na.length} conditions; the operator reports ${happened.length} of them Compliant (the event happened) and ${notHappened.length} Not applicable.`);
-console.log(`Documents: ${docs.length} operator comments that mention a year up to 2025 (of ${Object.keys(comments).length}). Defined terms read from the approval: ${defined.length}.`);
+console.log(`Documents: ${docs.length} operator comments that mention a year from 2022 to 2025 (of ${Object.keys(comments).length}). Defined terms read from the approval: ${defined.length}.`);
 console.log(`Event happened: a sign is shown for ${flagged(happened).length} of ${happened.length} [${flagged(happened).join(', ')}]`);
 console.log(`  no sign: [${happened.filter((c) => !signs[c].length).join(', ')}]`);
 console.log(`Event did not happen: a sign is shown for ${flagged(notHappened).length} of ${notHappened.length} [${flagged(notHappened).join(', ')}] (to be dismissed by the user)`);

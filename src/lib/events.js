@@ -31,7 +31,9 @@ const FORM = new Map(FAMILIES.flatMap((f) => f.map((w) => [w, f])));
 // are here too: on a real site they match unrelated pages.
 const STOP = new Set(
   ('the a an of to by for from in on under with and or is are be being been was were made each any this that these those its their his her date written formally becoming aware receiving required detecting detected identified final version revised condition conditions ' +
-    'action actions activity activities item items matter matters thing things work works task tasks measure measures step steps').split(' ')
+    'action actions activity activities item items matter matters thing things work works task tasks measure measures step steps ' +
+    // Words of time and negation ("not occurring within 5 years of"): they say when, not what.
+    'not no within after before following prior until since during occur occurs occurring occurred day days week weeks month months year years period periods time times').split(' ')
 );
 
 // Words and codes; a code with digits ("B39-B54") is never a search term, but it ends a name.
@@ -119,20 +121,25 @@ function clause(terms, field) {
   return `${ev} AND (${ab})`;
 }
 
-// Work items created up to the end of the period that mention the event, outside the register itself
-// (its work items quote the event, and would fill the results). Items from before the period are
-// kept: an event of an earlier year (credits retired in 2024) still started its clock. The newest
-// come first; the app marks the older ones "before the period".
+// How far before the period the search goes. An event of an earlier year (credits retired in 2024,
+// for the 2025 report) still started its clock; pages much older are mostly unrelated.
+export const LOOK_BACK_YEARS = 3;
+export const lookBackFrom = (periodStart) => `${Number(String(periodStart).slice(0, 4)) - LOOK_BACK_YEARS}${String(periodStart).slice(4, 10)}`;
+
+// Work items created up to the end of the period, and touched in the look-back years, that mention
+// the event, outside the register itself (its work items quote the event, and would fill the results).
+// The newest come first; the app marks the older ones "before the period".
 export function jqlFor(terms, periodStart, periodEnd) {
-  return `${clause(terms, 'text')} AND created < ${q(dayAfter(periodEnd))} AND obligationKind IS EMPTY ORDER BY created DESC`;
+  return `${clause(terms, 'text')} AND created < ${q(dayAfter(periodEnd))} AND updated >= ${q(lookBackFrom(periodStart))} AND obligationKind IS EMPTY ORDER BY created DESC`;
 }
 
 // Title prefix of the app's own Confluence drafts. They quote every event, so they are never a sign.
 export const DRAFT_TITLE = 'Compliance table draft';
 
-// Confluence pages created up to the end of the period that mention the event, except the app's own drafts.
+// Confluence pages created up to the end of the period, and modified in the look-back years, that
+// mention the event, except the app's own drafts.
 export function cqlFor(terms, periodStart, periodEnd) {
-  return `type = page AND ${clause(terms, 'text')} AND created < ${q(dayAfter(periodEnd))} AND title !~ ${q(DRAFT_TITLE)}`;
+  return `type = page AND ${clause(terms, 'text')} AND created < ${q(dayAfter(periodEnd))} AND lastmodified >= ${q(lookBackFrom(periodStart))} AND title !~ ${q(DRAFT_TITLE)}`;
 }
 
 // A sign dated before the period: the event may have happened in an earlier year.
