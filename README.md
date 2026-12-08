@@ -63,6 +63,8 @@ An environmental compliance officer wrote about the app:
 >
 > Environmental Compliance Officer (quoted with permission, by role only)
 
+An environmental approvals and compliance lead, who asked not to be named, estimates that building this register by hand from an EPBC-type approval (30 to 100+ conditions and sub-clauses, plus annexed management plans) takes **2 days to 2 weeks of actual work, about 15 to 60 hours**. On the bundled Narrabri sample, the app produces a first draft in under a minute (52 conditions read in about 6 s, 99 obligations extracted in about 30 s). A person still reviews that draft; the review time has not been measured.
+
 ## What the app does
 
 | Step | Where | What happens |
