@@ -1,0 +1,632 @@
+[
+ {
+  "ref": "1.1.1",
+  "sub": "a",
+  "action": "implement",
+  "timing": "ongoing",
+  "period": "",
+  "recipient": "none",
+  "conditional": "no"
+ },
+ {
+  "ref": "1.1.1",
+  "sub": "b",
+  "action": "other",
+  "timing": "ongoing",
+  "period": "",
+  "recipient": "none",
+  "conditional": "no"
+ },
+ {
+  "ref": "1.1.2",
+  "sub": "",
+  "action": "retain",
+  "timing": "ongoing",
+  "period": "",
+  "recipient": "none",
+  "conditional": "no"
+ },
+ {
+  "ref": "1.1.3",
+  "sub": "",
+  "action": "other",
+  "timing": "ongoing",
+  "period": "",
+  "recipient": "none",
+  "conditional": "no"
+ },
+ {
+  "ref": "1.1.4",
+  "sub": "",
+  "action": "comply_external",
+  "timing": "ongoing",
+  "period": "",
+  "recipient": "none",
+  "conditional": "no"
+ },
+ {
+  "ref": "1.2.1",
+  "sub": "a",
+  "action": "implement",
+  "timing": "ongoing",
+  "period": "",
+  "recipient": "none",
+  "conditional": "no"
+ },
+ {
+  "ref": "1.2.1",
+  "sub": "b",
+  "action": "other",
+  "timing": "periodic",
+  "period": "4 years",
+  "recipient": "none",
+  "conditional": "no"
+ },
+ {
+  "ref": "1.2.1",
+  "sub": "c",
+  "action": "implement",
+  "timing": "after_event",
+  "period": "",
+  "recipient": "none",
+  "conditional": "yes"
+ },
+ {
+  "ref": "1.3.1",
+  "sub": "a",
+  "action": "implement",
+  "timing": "ongoing",
+  "period": "",
+  "recipient": "none",
+  "conditional": "no"
+ },
+ {
+  "ref": "1.3.1",
+  "sub": "b",
+  "action": "retain",
+  "timing": "ongoing",
+  "period": "",
+  "recipient": "none",
+  "conditional": "no"
+ },
+ {
+  "ref": "1.3.1",
+  "sub": "c",
+  "action": "other",
+  "timing": "periodic",
+  "period": "4 years",
+  "recipient": "none",
+  "conditional": "no"
+ },
+ {
+  "ref": "1.3.1",
+  "sub": "d",
+  "action": "implement",
+  "timing": "after_event",
+  "period": "",
+  "recipient": "none",
+  "conditional": "yes"
+ },
+ {
+  "ref": "1.4.1",
+  "sub": "a",
+  "action": "implement",
+  "timing": "ongoing",
+  "period": "",
+  "recipient": "none",
+  "conditional": "no"
+ },
+ {
+  "ref": "1.4.1",
+  "sub": "b",
+  "action": "implement",
+  "timing": "ongoing",
+  "period": "",
+  "recipient": "none",
+  "conditional": "no"
+ },
+ {
+  "ref": "1.4.1",
+  "sub": "c",
+  "action": "implement",
+  "timing": "ongoing",
+  "period": "",
+  "recipient": "none",
+  "conditional": "yes"
+ },
+ {
+  "ref": "1.4.2",
+  "sub": "",
+  "action": "other",
+  "timing": "periodic",
+  "period": "4 years",
+  "recipient": "none",
+  "conditional": "no"
+ },
+ {
+  "ref": "1.4.2",
+  "sub": "",
+  "action": "implement",
+  "timing": "after_event",
+  "period": "",
+  "recipient": "none",
+  "conditional": "yes"
+ },
+ {
+  "ref": "2.1.1",
+  "sub": "",
+  "action": "limit",
+  "timing": "ongoing",
+  "period": "",
+  "recipient": "none",
+  "conditional": "no"
+ },
+ {
+  "ref": "2.1.2",
+  "sub": "",
+  "action": "other",
+  "timing": "ongoing",
+  "period": "",
+  "recipient": "none",
+  "conditional": "no"
+ },
+ {
+  "ref": "2.2.1",
+  "sub": "",
+  "action": "limit",
+  "timing": "ongoing",
+  "period": "",
+  "recipient": "none",
+  "conditional": "no"
+ },
+ {
+  "ref": "2.3.1",
+  "sub": "",
+  "action": "implement",
+  "timing": "ongoing",
+  "period": "",
+  "recipient": "none",
+  "conditional": "no"
+ },
+ {
+  "ref": "2.3.2",
+  "sub": "",
+  "action": "submit",
+  "timing": "after_event",
+  "period": "period specified by Environment Agency",
+  "recipient": "department",
+  "conditional": "yes"
+ },
+ {
+  "ref": "2.3.2",
+  "sub": "",
+  "action": "implement",
+  "timing": "after_event",
+  "period": "",
+  "recipient": "none",
+  "conditional": "yes"
+ },
+ {
+  "ref": "2.3.3",
+  "sub": "",
+  "action": "other",
+  "timing": "ongoing",
+  "period": "",
+  "recipient": "none",
+  "conditional": "no"
+ },
+ {
+  "ref": "2.3.4",
+  "sub": "",
+  "action": "limit",
+  "timing": "ongoing",
+  "period": "",
+  "recipient": "none",
+  "conditional": "no"
+ },
+ {
+  "ref": "2.3.5",
+  "sub": "",
+  "action": "other",
+  "timing": "before_event",
+  "period": "",
+  "recipient": "none",
+  "conditional": "no"
+ },
+ {
+  "ref": "2.3.6",
+  "sub": "",
+  "action": "other",
+  "timing": "ongoing",
+  "period": "",
+  "recipient": "none",
+  "conditional": "no"
+ },
+ {
+  "ref": "2.3.7",
+  "sub": "",
+  "action": "limit",
+  "timing": "ongoing",
+  "period": "",
+  "recipient": "none",
+  "conditional": "no"
+ },
+ {
+  "ref": "2.4.1",
+  "sub": "",
+  "action": "limit",
+  "timing": "before_commencement",
+  "period": "",
+  "recipient": "none",
+  "conditional": "no"
+ },
+ {
+  "ref": "3.1.1",
+  "sub": "",
+  "action": "limit",
+  "timing": "ongoing",
+  "period": "",
+  "recipient": "none",
+  "conditional": "no"
+ },
+ {
+  "ref": "3.1.2",
+  "sub": "",
+  "action": "limit",
+  "timing": "ongoing",
+  "period": "",
+  "recipient": "none",
+  "conditional": "no"
+ },
+ {
+  "ref": "3.1.3",
+  "sub": "",
+  "action": "monitor",
+  "timing": "periodic",
+  "period": "",
+  "recipient": "none",
+  "conditional": "no"
+ },
+ {
+  "ref": "3.2.1",
+  "sub": "",
+  "action": "limit",
+  "timing": "ongoing",
+  "period": "",
+  "recipient": "none",
+  "conditional": "no"
+ },
+ {
+  "ref": "3.2.2",
+  "sub": "a",
+  "action": "submit",
+  "timing": "after_event",
+  "period": "specified period",
+  "recipient": "department",
+  "conditional": "yes"
+ },
+ {
+  "ref": "3.2.2",
+  "sub": "b",
+  "action": "implement",
+  "timing": "after_event",
+  "period": "",
+  "recipient": "none",
+  "conditional": "yes"
+ },
+ {
+  "ref": "3.2.3",
+  "sub": "",
+  "action": "implement",
+  "timing": "ongoing",
+  "period": "",
+  "recipient": "none",
+  "conditional": "no"
+ },
+ {
+  "ref": "3.3.1",
+  "sub": "",
+  "action": "limit",
+  "timing": "ongoing",
+  "period": "",
+  "recipient": "none",
+  "conditional": "no"
+ },
+ {
+  "ref": "3.3.2",
+  "sub": "a",
+  "action": "submit",
+  "timing": "after_event",
+  "period": "specified period",
+  "recipient": "department",
+  "conditional": "yes"
+ },
+ {
+  "ref": "3.3.2",
+  "sub": "b",
+  "action": "implement",
+  "timing": "after_event",
+  "period": "",
+  "recipient": "none",
+  "conditional": "yes"
+ },
+ {
+  "ref": "3.4.1",
+  "sub": "",
+  "action": "limit",
+  "timing": "ongoing",
+  "period": "",
+  "recipient": "none",
+  "conditional": "no"
+ },
+ {
+  "ref": "3.4.2",
+  "sub": "a",
+  "action": "submit",
+  "timing": "after_event",
+  "period": "period specified by the Environment Agency",
+  "recipient": "department",
+  "conditional": "yes"
+ },
+ {
+  "ref": "3.4.2",
+  "sub": "a",
+  "action": "prepare",
+  "timing": "after_event",
+  "period": "period specified by the Environment Agency",
+  "recipient": "none",
+  "conditional": "yes"
+ },
+ {
+  "ref": "3.4.2",
+  "sub": "b",
+  "action": "implement",
+  "timing": "after_event",
+  "period": "",
+  "recipient": "none",
+  "conditional": "yes"
+ },
+ {
+  "ref": "3.5.1",
+  "sub": "a",
+  "action": "monitor",
+  "timing": "ongoing",
+  "period": "",
+  "recipient": "none",
+  "conditional": "no"
+ },
+ {
+  "ref": "3.5.1",
+  "sub": "b",
+  "action": "monitor",
+  "timing": "ongoing",
+  "period": "",
+  "recipient": "none",
+  "conditional": "no"
+ },
+ {
+  "ref": "3.5.2",
+  "sub": "",
+  "action": "retain",
+  "timing": "ongoing",
+  "period": "",
+  "recipient": "none",
+  "conditional": "no"
+ },
+ {
+  "ref": "3.5.3",
+  "sub": "",
+  "action": "monitor",
+  "timing": "ongoing",
+  "period": "",
+  "recipient": "none",
+  "conditional": "no"
+ },
+ {
+  "ref": "3.5.4",
+  "sub": "",
+  "action": "other",
+  "timing": "ongoing",
+  "period": "",
+  "recipient": "none",
+  "conditional": "no"
+ },
+ {
+  "ref": "4.1.1",
+  "sub": "a",
+  "action": "retain",
+  "timing": "ongoing",
+  "period": "",
+  "recipient": "none",
+  "conditional": "no"
+ },
+ {
+  "ref": "4.1.1",
+  "sub": "b",
+  "action": "retain",
+  "timing": "ongoing",
+  "period": "as soon as reasonably practicable",
+  "recipient": "none",
+  "conditional": "no"
+ },
+ {
+  "ref": "4.1.1",
+  "sub": "c",
+  "action": "retain",
+  "timing": "ongoing",
+  "period": "",
+  "recipient": "none",
+  "conditional": "yes"
+ },
+ {
+  "ref": "4.1.1",
+  "sub": "d",
+  "action": "retain",
+  "timing": "after_event",
+  "period": "6 years",
+  "recipient": "none",
+  "conditional": "no"
+ },
+ {
+  "ref": "4.1.1",
+  "sub": "d",
+  "action": "retain",
+  "timing": "after_event",
+  "period": "until permit surrender",
+  "recipient": "none",
+  "conditional": "no"
+ },
+ {
+  "ref": "4.1.2",
+  "sub": "",
+  "action": "retain",
+  "timing": "ongoing",
+  "period": "",
+  "recipient": "none",
+  "conditional": "no"
+ },
+ {
+  "ref": "4.2.1",
+  "sub": "",
+  "action": "submit",
+  "timing": "ongoing",
+  "period": "",
+  "recipient": "department",
+  "conditional": "no"
+ },
+ {
+  "ref": "4.2.2",
+  "sub": "",
+  "action": "submit",
+  "timing": "periodic",
+  "period": "annual",
+  "recipient": "department",
+  "conditional": "no"
+ },
+ {
+  "ref": "4.2.3",
+  "sub": "",
+  "action": "submit",
+  "timing": "after_event",
+  "period": "28 days",
+  "recipient": "department",
+  "conditional": "no"
+ },
+ {
+  "ref": "4.2.4",
+  "sub": "",
+  "action": "submit",
+  "timing": "after_event",
+  "period": "6 months",
+  "recipient": "department",
+  "conditional": "yes"
+ },
+ {
+  "ref": "4.2.5",
+  "sub": "",
+  "action": "submit",
+  "timing": "after_event",
+  "period": "1 month",
+  "recipient": "department",
+  "conditional": "yes"
+ },
+ {
+  "ref": "4.3.1",
+  "sub": "a(i)",
+  "action": "notify",
+  "timing": "after_event",
+  "period": "immediately",
+  "recipient": "department",
+  "conditional": "yes"
+ },
+ {
+  "ref": "4.3.1",
+  "sub": "a(ii",
+  "action": "implement",
+  "timing": "after_event",
+  "period": "immediately",
+  "recipient": "none",
+  "conditional": "yes"
+ },
+ {
+  "ref": "4.3.1",
+  "sub": "a(ii",
+  "action": "implement",
+  "timing": "after_event",
+  "period": "immediately",
+  "recipient": "none",
+  "conditional": "yes"
+ },
+ {
+  "ref": "4.3.1",
+  "sub": "b(i)",
+  "action": "notify",
+  "timing": "after_event",
+  "period": "immediately",
+  "recipient": "department",
+  "conditional": "yes"
+ },
+ {
+  "ref": "4.3.1",
+  "sub": "b(ii",
+  "action": "implement",
+  "timing": "after_event",
+  "period": "shortest possible time",
+  "recipient": "none",
+  "conditional": "yes"
+ },
+ {
+  "ref": "4.3.1",
+  "sub": "c",
+  "action": "limit",
+  "timing": "after_event",
+  "period": "immediately",
+  "recipient": "none",
+  "conditional": "yes"
+ },
+ {
+  "ref": "4.3.2",
+  "sub": "",
+  "action": "notify",
+  "timing": "after_event",
+  "period": "",
+  "recipient": "department",
+  "conditional": "yes"
+ },
+ {
+  "ref": "4.3.3",
+  "sub": "",
+  "action": "notify",
+  "timing": "before_event",
+  "period": "14 days",
+  "recipient": "department",
+  "conditional": "yes"
+ },
+ {
+  "ref": "4.3.4",
+  "sub": "",
+  "action": "notify",
+  "timing": "after_event",
+  "period": "14 days",
+  "recipient": "department",
+  "conditional": "yes"
+ },
+ {
+  "ref": "4.3.5",
+  "sub": "",
+  "action": "notify",
+  "timing": "before_event",
+  "period": "14 days",
+  "recipient": "department",
+  "conditional": "yes"
+ },
+ {
+  "ref": "4.3.6",
+  "sub": "",
+  "action": "notify",
+  "timing": "before_event",
+  "period": "14 days",
+  "recipient": "department",
+  "conditional": "no"
+ }
+]

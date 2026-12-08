@@ -79,9 +79,9 @@ function evidenceCell(row, site, periodStart, periodEnd) {
   if (row.status !== 'notTriggered') return items;
   const events = [...new Set(row.items.map((it) => it.o.trigger).filter(Boolean))];
   const signs = (row.signs || [])
-    .map((x) => (x.source === 'Jira' ? `<a href="${esc(site)}/browse/${esc(x.key)}">${esc(x.key)}</a> “${esc(x.title)}” (${esc(x.date)})` : `${x.url ? `<a href="${esc(x.url)}">${esc(x.title)}</a>` : `“${esc(x.title)}”`} (Confluence, ${esc(x.date)})`))
+    .map((x) => (x.source === 'Jira' ? `<a href="${esc(site)}/browse/${esc(x.key)}">${esc(x.key)}</a> “${esc(x.title)}” (${esc(x.date)}${x.before ? ', before the period' : ''})` : `${x.url ? `<a href="${esc(x.url)}">${esc(x.title)}</a>` : `“${esc(x.title)}”`} (Confluence, ${esc(x.date)}${x.before ? ', before the period' : ''})`))
     .join('; ');
-  const sign = signs ? `<p><strong>Possible sign of the event in the period:</strong> ${signs}. Check it: if the event happened, start the clock on the work item and draft again.</p>` : '';
+  const sign = signs ? `<p><strong>Possible sign of the event:</strong> ${signs}. Check it: if the event happened, start the clock on the work item and draft again.</p>` : '';
   return `${items}${sign}<p><em>No event recorded in Jira${events.length ? ` (starts when: ${esc(events.join('; '))})` : ''}. Confirm it did not happen between ${esc(periodStart)} and ${esc(periodEnd)}. If it did, start the clock on the work item and add the evidence.</em></p>`;
 }
 
@@ -107,7 +107,7 @@ export function pageStorage({ approval, periodStart, periodEnd, rows, site, gene
     )
     .join('');
   return [
-    `<ac:structured-macro ac:name="info"><ac:rich-text-body><p>Draft generated from the Jira obligation register on ${esc(generatedAt)}. Statuses are proposals from Jira data (work item status, attachments, links, comments); they are not a declaration of compliance. Review every row against the evidence before publishing.${counts.notTriggered ? ` ${counts.notTriggered} row${counts.notTriggered > 1 ? 's are' : ' is'} N/A only because no event is recorded in Jira: confirm that each event did not happen in the period.${rows.some((r) => r.signs?.length) ? ` For ${rows.filter((r) => r.signs?.length).length} of them, work items or pages of the period mention the event: start with those.` : ''}` : ''}</p></ac:rich-text-body></ac:structured-macro>`,
+    `<ac:structured-macro ac:name="info"><ac:rich-text-body><p>Draft generated from the Jira obligation register on ${esc(generatedAt)}. Statuses are proposals from Jira data (work item status, attachments, links, comments); they are not a declaration of compliance. Review every row against the evidence before publishing.${counts.notTriggered ? ` ${counts.notTriggered} row${counts.notTriggered > 1 ? 's are' : ' is'} N/A only because no event is recorded in Jira: confirm that each event did not happen in the period.${rows.some((r) => r.signs?.length) ? ` For ${rows.filter((r) => r.signs?.length).length} of them, work items or pages mention the event: start with those.` : ''}` : ''}</p></ac:rich-text-body></ac:structured-macro>`,
     `<p><strong>Approval:</strong> ${esc(approval.name)}<br/><strong>Reporting period:</strong> ${esc(periodStart)} to ${esc(periodEnd)}<br/><strong>Rows:</strong> ${rows.length} (one per condition; numeric limits one per lettered limit)</p>`,
     `<ul>${summary}</ul>`,
     `<table><tbody><tr><th><p>Condition</p></th><th><p>Requirement</p></th><th><p>Compliance status (draft)</p></th><th><p>Evidence / comments</p></th></tr>${body}</tbody></table>`,

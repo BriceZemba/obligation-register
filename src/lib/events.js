@@ -9,7 +9,6 @@
 // Event words: one family per kind of event, with the forms people write.
 const FAMILIES = [
   ['approval', 'approved', 'approve', 'approves'],
-  ['modification', 'modifications', 'modified', 'modify', 'modifies', 'modifying'],
   ['application', 'applied', 'apply', 'applies', 'applying'],
   ['commencement', 'commenced', 'commence', 'commences', 'commencing'],
   ['exceedance', 'exceedances', 'exceeded', 'exceed', 'exceeds'],
@@ -18,7 +17,8 @@ const FAMILIES = [
   ['retirement', 'retired', 'retire', 'retires'],
   ['publication', 'published', 'publish', 'publishes', 'publishing'],
   ['request', 'requested', 'requests'],
-  ['change', 'changes', 'changed'],
+  // A change to a consent is written as a change, a modification, a variation or an amendment.
+  ['change', 'changes', 'changed', 'modification', 'modifications', 'modified', 'modify', 'modifies', 'modifying', 'variation', 'variations', 'varied', 'amendment', 'amendments', 'amended', 'amend'],
   ['completion', 'completed', 'complete'],
   ['cessation', 'ceased', 'cease', 'ceases'],
   ['proposal', 'proposed', 'propose', 'proposes', 'proposing'],
@@ -39,12 +39,44 @@ const words = (s) => String(s || '').match(/[A-Za-z0-9][A-Za-z0-9'’-]*/g) || [
 const isCode = (w) => /\d/.test(w);
 const bare = (w) => w.replace(/['’]s$/i, '').toLowerCase();
 
+// Terms the approval defines ("State development consent means ... SSD-7480 ..."), with the codes
+// their definition gives, so that a search on the term also finds the code people write instead.
+// Only terms of two words or more, or with a code, are kept: "Action" alone is too common to search.
+// Not the approval's own EPBC number, which is everywhere, nor a postcode ("ACT 2600").
+const CODE = /\b(?!EPBC\b)(?!(?:ACT|NSW|VIC|QLD|SA|WA|TAS|NT) \d{4}\b)[A-Z]{2,6}[- ]?\d{3,6}(?:[-/]\d+)?\b/g;
+export function definedTerms(text) {
+  const out = [];
+  let cur = null;
+  for (const raw of String(text || '').split(/\r?\n/)) {
+    const line = raw.replace(/\s+/g, ' ').trim();
+    const m = line.match(/^([A-Z][A-Za-z0-9’'() -]{1,60}?) means (.*)$/);
+    if (m) {
+      cur = { term: m[1].trim(), text: m[2] };
+      out.push(cur);
+    } else if (cur && cur.text.length < 600) cur.text += ` ${line}`;
+  }
+  return out
+    // "Commence the Action or Commencement of the Action means ..." defines two forms of one term.
+    .flatMap(({ term, text: def }) => {
+      const codes = [...new Set(def.match(CODE) || [])].slice(0, 3);
+      return term.split(/ or /).map((t) => ({ term: t.trim(), codes }));
+    })
+    .filter((d) => d.term.split(' ').length >= 2 || d.codes.length)
+    .slice(0, 80);
+}
+
 // Search terms for one trigger: the event's word forms, plus what it is about. Null when the
 // trigger names no event word, or only a word too common to search alone ("date of this approval").
-export function eventTerms(trigger) {
+// With the approval's defined terms, a defined term in the trigger ("commencement of the action",
+// "State development consent") is searched as a phrase, together with the codes of its definition.
+export function eventTerms(trigger, defined = []) {
   const ws = words(trigger);
-  const family = ws.map((w) => FORM.get(w.toLowerCase())).find(Boolean);
-  if (!family) return null;
+  const families = [...new Set(ws.map((w) => FORM.get(w.toLowerCase())).filter(Boolean))];
+  if (!families.length) return null;
+  const family = [...new Set(families.flat())];
+  const lower = String(trigger || '').toLowerCase();
+  const hits = (Array.isArray(defined) ? defined : []).filter((d) => new RegExp(`\\b${esc(d.term.toLowerCase())}\\b`).test(lower));
+  const definedNames = hits.flatMap((d) => [...(d.term.includes(' ') ? [d.term] : []), ...d.codes]);
   // Names: two or more capitalised words in a row ("Water Management Plan").
   const names = [];
   let run = [];
@@ -55,10 +87,10 @@ export function eventTerms(trigger) {
       run = [];
     }
   }
-  if (names.length) return { event: family, about: names, mode: 'any' };
+  if (names.length || definedNames.length) return { event: family, about: [...new Set([...names, ...definedNames])], mode: 'any' };
   const content = ws.map(bare).filter((w) => w.length >= 4 && !isCode(w) && !STOP.has(w) && !FORM.has(w));
   const about = [...new Set(content)].slice(0, 2);
-  if (!about.length && !ALONE.has(family[0])) return null;
+  if (!about.length && !families.some((f) => ALONE.has(f[0]))) return null;
   return { event: family, about, mode: 'all' };
 }
 
@@ -87,19 +119,24 @@ function clause(terms, field) {
   return `${ev} AND (${ab})`;
 }
 
-// Work items created or changed in the period that mention the event, outside the register itself
-// (its work items quote the event, and would fill the results).
+// Work items created up to the end of the period that mention the event, outside the register itself
+// (its work items quote the event, and would fill the results). Items from before the period are
+// kept: an event of an earlier year (credits retired in 2024) still started its clock. The newest
+// come first; the app marks the older ones "before the period".
 export function jqlFor(terms, periodStart, periodEnd) {
-  return `${clause(terms, 'text')} AND created < ${q(dayAfter(periodEnd))} AND updated >= ${q(periodStart)} AND obligationKind IS EMPTY ORDER BY created DESC`;
+  return `${clause(terms, 'text')} AND created < ${q(dayAfter(periodEnd))} AND obligationKind IS EMPTY ORDER BY created DESC`;
 }
 
 // Title prefix of the app's own Confluence drafts. They quote every event, so they are never a sign.
 export const DRAFT_TITLE = 'Compliance table draft';
 
-// Confluence pages created or changed in the period that mention the event, except the app's own drafts.
+// Confluence pages created up to the end of the period that mention the event, except the app's own drafts.
 export function cqlFor(terms, periodStart, periodEnd) {
-  return `type = page AND ${clause(terms, 'text')} AND created < ${q(dayAfter(periodEnd))} AND lastmodified >= ${q(periodStart)} AND title !~ ${q(DRAFT_TITLE)}`;
+  return `type = page AND ${clause(terms, 'text')} AND created < ${q(dayAfter(periodEnd))} AND title !~ ${q(DRAFT_TITLE)}`;
 }
+
+// A sign dated before the period: the event may have happened in an earlier year.
+export const beforePeriod = (date, periodStart) => !!date && String(date) < String(periodStart);
 
 // Confluence search does not always apply the title filter above (seen on a live site), so drafts are
 // also dropped from the results.

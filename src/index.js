@@ -10,6 +10,7 @@ import { extractChunk, pickModel } from './lib/extract';
 import { guessApproval, issueFields, obligationProperty } from './lib/register';
 import { refNumber } from './lib/compliance';
 import { REGIONS } from './lib/regions';
+import { definedTerms } from './lib/events';
 import { editRecord, mergeEdit, originalOf, withEdits } from './lib/edit';
 import { CONDITIONS as SAMPLE_CONDITIONS } from './data';
 import { draftTable, listApprovals, listSpaces } from './compliance';
@@ -113,6 +114,9 @@ resolver.define('readDocument', wrap(async ({ payload }) => {
         : 'No conditions found in this PDF.',
     };
   }
+  // Terms the approval defines, with the codes of their definition: the compliance table searches
+  // them as signs of events ("State development consent" is also written "SSD-7480").
+  if (pages) approval = { ...approval, defined: definedTerms(pages.join('\n')) };
   const warnings = [...segNotes];
   const blank = pagesWithoutText(pages);
   if (blank.length) {
@@ -381,7 +385,7 @@ resolver.define('prepareRegister', wrap(async ({ payload }) => {
           labels: ['approval'],
           description: { type: 'doc', version: 1, content: [{ type: 'paragraph', content: [{ type: 'text', text: `Obligation register for ${approval.name}. One child work item per obligation.` }] }] },
         },
-        properties: [{ key: 'obligation', value: { kind: 'approval', approval: approval.ref || approval.name, approvalName: approval.name, region: approval.region || null } }],
+        properties: [{ key: 'obligation', value: { kind: 'approval', approval: approval.ref || approval.name, approvalName: approval.name, region: approval.region || null, defined: approval.defined || [] } }],
       },
     ]);
     if (!r.created.length) throw new Error(`create approval epic: ${JSON.stringify(r.errors[0]?.elementErrors || r.errors[0] || 'refused')}`);

@@ -33,7 +33,7 @@ function clean(item, byRef) {
   const quote = String(item.quote || '').trim().slice(0, 1500);
   const out = {
     ref,
-    sub: String(item.sub || '').trim().toLowerCase().slice(0, 4),
+    sub: String(item.sub || '').trim().toLowerCase().slice(0, 8),
     action: pick(item.action, ACTIONS, 'other'),
     timing: pick(item.timing, TIMINGS, 'ongoing'),
     period: String(item.period || '').trim().slice(0, 60),

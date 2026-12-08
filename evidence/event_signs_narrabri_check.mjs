@@ -1,11 +1,17 @@
-// Signs of events (src/lib/events.js), held-out check: Narrabri, EPBC 2019/8427, year 2025.
+// Signs of events (src/lib/events.js), second check: Narrabri, EPBC 2019/8427, year 2025.
 //
 // The event search was tuned on Vickery 2025 (event_signs_check.mjs). This script measures it on a
-// second year of records that was not used to tune it: the operator's Annual Compliance Report 2025
+// second approval and year of records: the operator's Annual Compliance Report 2025
 // for Narrabri, Table 3, whose "Evidence / Comments" column stands in for the site's own work items
 // and pages (one document per condition). The app's N/A proposals come from the extraction made in
 // Forge (evidence/scoring/narrabri_pred_forge_sonnet55.json), with no event recorded and no due date.
 // The approval text gives the terms it defines (for the search on defined names).
+//
+// It is not a clean held-out test. Its first run (results/event_signs_narrabri_baseline.txt, before
+// the search went back before the period and used defined terms) was seen while those changes were
+// designed, and one rule came from reading this approval's definitions: "Commence the Action or
+// Commencement of the Action means ..." defines two forms of one term. The second run is
+// results/event_signs_narrabri.txt.
 //
 // Usage, from the repository root:
 //   python evidence/pdf_text.py path/to/NAR-EPBC-2019-8427-ACR-2025.pdf > acr2025.txt
@@ -82,7 +88,7 @@ for (const c of na) {
   signs[c] = docs.filter(([, d]) => terms.some((t) => events.matches(t, d))).map(([n]) => Number(n));
 }
 const flagged = (list) => list.filter((c) => signs[c].length);
-console.log(`Narrabri 2025 (held out): the draft proposes N/A for ${na.length} conditions; the operator reports ${happened.length} of them Compliant (the event happened) and ${notHappened.length} otherwise.`);
+console.log(`Narrabri 2025 (second approval; its first run was seen while tuning): the draft proposes N/A for ${na.length} conditions; the operator reports ${happened.length} of them Compliant (the event happened) and ${notHappened.length} otherwise.`);
 console.log(`Documents of the period: ${docs.length} operator comments (one per condition).`);
 console.log(`Event happened: a sign is shown for ${flagged(happened).length} of ${happened.length} [${flagged(happened).join(', ')}]`);
 console.log(`  no sign: [${happened.filter((c) => !signs[c].length).join(', ')}]`);

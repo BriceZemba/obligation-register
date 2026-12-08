@@ -37,7 +37,9 @@ def load_gold(path):
             continue  # condition with no obligation for the holder, or unlabelled
         rows.append({k: norm(d.get(k)) for k in ["ref", "sub", "action", "timing", "period", "recipient", "conditional"]})
     for g in rows:
-        g["ref"] = str(int(float(g["ref"])))
+        # "12" or 12.0 from Excel -> "12"; tiered refs such as "1.1.1" (UK permits) stay as they are.
+        if re.fullmatch(r"\d+(\.0)?", g["ref"]):
+            g["ref"] = str(int(float(g["ref"])))
     return rows
 
 

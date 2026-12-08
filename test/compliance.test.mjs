@@ -53,11 +53,15 @@ test('the Confluence page escapes text and says it is a draft', () => {
   assert.match(html, /not a declaration of compliance/);
 });
 
-test('a sign found in the period is shown on the N/A row, as a hint to check', () => {
+test('a sign of the event is shown on the N/A row, as a hint to check, and one from before the period says so', () => {
   const rows = buildRows([issue({ key: 'ENV-9', o: { condition: '6', timing: 'after_event', trigger: 'approval of the Water Management Plan' } })], end);
-  rows[0].signs = [{ source: 'Jira', key: 'OPS-4', title: 'WMP <rev 2> approved', date: '2025-08-21' }];
-  assert.deepEqual(toConfirm(rows)[0].signs.map((s) => s.key), ['OPS-4']);
+  rows[0].signs = [
+    { source: 'Jira', key: 'OPS-4', title: 'WMP <rev 2> approved', date: '2025-08-21', before: false },
+    { source: 'Confluence', title: 'WMP rev 1 approved', date: '2024-03-02', before: true },
+  ];
+  assert.deepEqual(toConfirm(rows)[0].signs.map((s) => s.key || s.title), ['OPS-4', 'WMP rev 1 approved']);
   const html = pageStorage({ approval: { name: 'V' }, periodStart: '2025-01-01', periodEnd: end, rows, site: 'https://x.atlassian.net', generatedAt: today });
-  assert.match(html, /Possible sign of the event in the period:.*OPS-4.*WMP &lt;rev 2&gt; approved/);
-  assert.match(html, /work items or pages of the period mention the event/);
+  assert.match(html, /Possible sign of the event:.*OPS-4.*WMP &lt;rev 2&gt; approved.*\(2025-08-21\)/);
+  assert.match(html, /WMP rev 1 approved.*\(Confluence, 2024-03-02, before the period\)/);
+  assert.match(html, /work items or pages mention the event/);
 });

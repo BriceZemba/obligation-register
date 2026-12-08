@@ -2,7 +2,7 @@
 // Used by the global page (resolvers) and by the Rovo agent (action).
 import api, { route } from '@forge/api';
 import { buildRows, pageStorage, summarise, toConfirm, STATUS } from './lib/compliance';
-import { eventTerms, jqlFor, cqlFor, isOwnDraft, DRAFT_TITLE } from './lib/events';
+import { eventTerms, jqlFor, cqlFor, isOwnDraft, beforePeriod, DRAFT_TITLE } from './lib/events';
 import { pool } from './lib/pool';
 
 // The sign search stops starting new searches after this time, so that the whole preview stays
@@ -30,7 +30,7 @@ async function jiraSearch(jql, fields) {
 
 export async function listApprovals() {
   const epics = await jiraSearch('obligationKind = "approval" ORDER BY created DESC', ['summary', 'project']);
-  return epics.filter((e) => e.properties?.obligation?.approval).map((e) => ({ ref: e.properties.obligation.approval, name: e.properties.obligation.approvalName || e.fields.summary, epic: e.key, project: e.fields.project?.key }));
+  return epics.filter((e) => e.properties?.obligation?.approval).map((e) => ({ ref: e.properties.obligation.approval, name: e.properties.obligation.approvalName || e.fields.summary, epic: e.key, project: e.fields.project?.key, defined: e.properties.obligation.defined || [] }));
 }
 
 export async function listSpaces() {
@@ -74,7 +74,8 @@ async function loadRegister(approvalRef) {
   });
 }
 
-// Signs that an event happened in the period: work items and Confluence pages of the period that mention it.
+// Signs that an event happened: work items and Confluence pages up to the end of the period that mention it,
+// newest first. One from before the period is marked: the event may have started its clock in an earlier year.
 // Work items of the register itself (they quote the event) and the app's own drafts are left out.
 async function searchSigns(terms, periodStart, periodEnd) {
   const signs = [];
@@ -86,7 +87,8 @@ async function searchSigns(terms, periodStart, periodEnd) {
   if (res.ok) {
     for (const i of (await res.json()).issues || []) {
       if (i.properties?.obligation) continue;
-      signs.push({ source: 'Jira', key: i.key, title: i.fields.summary, date: String(i.fields.created || '').slice(0, 10) });
+      const date = String(i.fields.created || '').slice(0, 10);
+      signs.push({ source: 'Jira', key: i.key, title: i.fields.summary, date, before: beforePeriod(date, periodStart) });
     }
   }
   let confluence = 'ok';
@@ -96,17 +98,18 @@ async function searchSigns(terms, periodStart, periodEnd) {
     const body = await page.json();
     for (const r of body.results || []) {
       if (!r.content || isOwnDraft(r.content.title || r.title)) continue;
-      signs.push({ source: 'Confluence', title: r.content.title || r.title, date: String(r.lastModified || '').slice(0, 10), url: body._links?.base && r.url ? `${body._links.base}${r.url}` : undefined });
+      const date = String(r.lastModified || '').slice(0, 10);
+      signs.push({ source: 'Confluence', title: r.content.title || r.title, date, before: beforePeriod(date, periodStart), url: body._links?.base && r.url ? `${body._links.base}${r.url}` : undefined });
     }
   } else confluence = `HTTP ${page.status}`;
   return { signs: signs.slice(0, 4), confluence };
 }
 
-async function addSigns(rows, periodStart, periodEnd) {
+async function addSigns(rows, periodStart, periodEnd, defined) {
   const wanted = new Map();
   for (const r of rows.filter((x) => x.status === 'notTriggered')) {
     for (const t of new Set(r.items.map((it) => it.o.trigger).filter(Boolean))) {
-      const terms = eventTerms(t);
+      const terms = eventTerms(t, defined);
       if (terms && !wanted.has(t)) wanted.set(t, terms);
     }
   }
@@ -132,11 +135,11 @@ async function addSigns(rows, periodStart, periodEnd) {
 
 export async function draftTable({ approvalRef, periodStart, periodEnd, spaceId, site }) {
   const approvals = await listApprovals();
-  const approval = approvals.find((a) => a.ref === approvalRef) || { ref: approvalRef, name: approvalRef };
+  const { defined, ...approval } = approvals.find((a) => a.ref === approvalRef) || { ref: approvalRef, name: approvalRef };
   const issues = await loadRegister(approvalRef);
   if (!issues.length) return { error: `No obligation found in the register for ${approvalRef}.` };
   const rows = buildRows(issues, periodEnd);
-  const search = await addSigns(rows, periodStart, periodEnd);
+  const search = await addSigns(rows, periodStart, periodEnd, defined);
   const counts = summarise(rows);
   const generatedAt = new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
   const result = {

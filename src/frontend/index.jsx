@@ -175,12 +175,12 @@ const ComplianceTable = ({ refresh }) => {
                 .filter((c) => c.signs && c.signs.length)
                 .map((c) => (
                   <Text key={`sign-${c.condition}`}>
-                    {`Condition ${c.condition}, possible sign of the event in the period: `}
+                    {`Condition ${c.condition}, possible sign of the event: `}
                     {c.signs.map((x, i) => (
                       <React.Fragment key={`${c.condition}-${i}`}>
                         {i > 0 ? '; ' : ''}
                         {x.source === 'Jira' ? <Link href={`/browse/${x.key}`}>{x.key}</Link> : x.url ? <Link href={x.url}>{x.title}</Link> : x.title}
-                        {x.source === 'Jira' ? ` "${x.title}" (${x.date})` : ` (Confluence, ${x.date})`}
+                        {x.source === 'Jira' ? ` "${x.title}" (${x.date}${x.before ? ', before the period' : ''})` : ` (Confluence, ${x.date}${x.before ? ', before the period' : ''})`}
                       </React.Fragment>
                     ))}
                   </Text>
