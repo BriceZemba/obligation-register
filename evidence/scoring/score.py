@@ -7,7 +7,8 @@ the agreement between two annotators, with every disagreement listed for adjudic
 
 Matching: within each condition ref, a predicted item matches a gold item with the
 same action; ties broken by equal period, then equal sub. Each gold item matches at
-most one prediction. Detection P/R/F1 count these matches. Field accuracy (timing,
+most one prediction. Detection P/R/F1 count these matches. The "split into obligations only"
+line ignores the action: per condition it counts min(gold items, predicted items). Field accuracy (timing,
 period, recipient, conditional) is measured on matched pairs only.
 """
 import json
@@ -73,6 +74,21 @@ def match(gold, pred):
     return pairs
 
 
+def split_line(gold, pred):
+    # Split only: per condition, the number of obligations both sides agree on, whatever their action.
+    g = defaultdict(int)
+    q = defaultdict(int)
+    for x in gold:
+        g[x["ref"]] += 1
+    for x in pred:
+        q[x["ref"]] += 1
+    m = sum(min(n, q[ref]) for ref, n in g.items())
+    p = m / len(pred) if pred else 0
+    r = m / len(gold) if gold else 0
+    f1 = 2 * p * r / (p + r) if p + r else 0
+    return f"split into obligations only (action ignored): precision {p:.3f}, recall {r:.3f}, F1 {f1:.3f} (matched {m})"
+
+
 def main():
     # A .json first argument compares two extractions (agreement, not accuracy).
     load = lambda f: load_pred(f) if f.endswith(".json") else load_gold(f)
@@ -93,6 +109,7 @@ def main():
         f"detection: precision {p:.3f}, recall {r:.3f}, F1 {f1:.3f} (matched {tp})",
         "field accuracy on matched pairs: " + ", ".join(f"{k} {v:.3f}" for k, v in acc.items()),
         f"conditions with at least one matched obligation: {len(covered)}/{len(gold_refs)}",
+        split_line(gold, pred),
     ]
     matched_p = {id(q) for _, q in pairs}
     matched_g = {id(g) for g, _ in pairs}

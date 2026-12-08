@@ -2,5 +2,6 @@ gold obligations: 97 in 52 conditions; predicted: 98
 detection: precision 0.939, recall 0.948, F1 0.944 (matched 92)
 field accuracy on matched pairs: timing 0.891, period 0.848, recipient 0.989, conditional 0.924
 conditions with at least one matched obligation: 50/52
+split into obligations only (action ignored): precision 0.969, recall 0.979, F1 0.974 (matched 95)
 missed gold items (5): 7:comply_external; 22:prepare; 41f:notify; 44:submit; 52:submit
 unmatched predictions (6): 7:other; 13:prepare; 17:prepare; 22:monitor; 28:prepare; 44:notify

@@ -1,0 +1,7 @@
+gold obligations: 67 in 46 conditions; predicted: 70
+detection: precision 0.686, recall 0.716, F1 0.701 (matched 48)
+field accuracy on matched pairs: timing 0.958, period 0.771, recipient 1.000, conditional 1.000
+conditions with at least one matched obligation: 36/46
+split into obligations only (action ignored): precision 0.943, recall 0.985, F1 0.964 (matched 66)
+missed gold items (19): 1.1.1b:implement; 1.1.2:prepare; 1.2.1b:monitor; 1.3.1b:monitor; 1.3.1c:monitor; 1.4.1a:comply_external; 1.4.1b:comply_external; 1.4.2:monitor; 2.1.2:implement; 2.3.3:limit; 2.3.4b:limit; 2.3.5:submit; 2.3.6:comply_external; 2.4.1:implement; 3.5.2:monitor; 3.5.3:comply_external; 3.5.4:implement; 4.1.1a-c:prepare; 4.3.2:submit
+unmatched predictions (22): 1.1.1b:other; 1.1.2:retain; 1.2.1b:other; 1.3.1b:retain; 1.3.1c:other; 1.4.1a:implement; 1.4.1b:implement; 1.4.2:other; 2.1.2:other; 2.3.3:other; 2.3.5:other; 2.3.6:other; 2.4.1:limit; 3.4.2a:prepare; 3.5.1b:monitor; 3.5.2:retain; 3.5.3:monitor; 3.5.4:other; 4.1.1b:retain; 4.1.1c:retain; 4.1.1d:retain; 4.3.2:notify
