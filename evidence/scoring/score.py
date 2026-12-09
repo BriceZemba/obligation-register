@@ -1,14 +1,14 @@
 """Score extracted obligations against hand labels.
 
 Usage: python score.py gold/narrabri_gold.xlsx out/narrabri_pred.json [report.md]
-       python score.py gold/narrabri_gold.xlsx gold/narrabri_gold_annotateur2.xlsx [report.md]
+       python score.py gold/narrabri_gold.xlsx gold/narrabri_gold_annotator2.xlsx [report.md]
 Either argument may be a label sheet (.xlsx) or an extraction (.json). Two sheets give
 the agreement between two annotators, with every disagreement listed for adjudication.
 
 Matching: within each condition ref, a predicted item matches a gold item with the
 same action; ties broken by equal period, then equal sub. Each gold item matches at
-most one prediction. Detection P/R/F1 count these matches. The "split into obligations only"
-line ignores the action: per condition it counts min(gold items, predicted items). Field accuracy (timing,
+most one prediction. Detection P/R/F1 count these matches. The "same number of obligations per condition"
+line ignores the content: per condition it counts min(gold items, predicted items). Field accuracy (timing,
 period, recipient, conditional) is measured on matched pairs only.
 """
 import json
@@ -86,7 +86,7 @@ def split_line(gold, pred):
     p = m / len(pred) if pred else 0
     r = m / len(gold) if gold else 0
     f1 = 2 * p * r / (p + r) if p + r else 0
-    return f"split into obligations only (action ignored): precision {p:.3f}, recall {r:.3f}, F1 {f1:.3f} (matched {m})"
+    return f"same number of obligations per condition (content not compared): precision {p:.3f}, recall {r:.3f}, F1 {f1:.3f} (matched {m})"
 
 
 def main():

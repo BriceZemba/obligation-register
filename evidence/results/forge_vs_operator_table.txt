@@ -1,1 +1,3 @@
-operator keys 83 covered 82 missing [(41, 'c')]
+operator row keys: 80; covered by the extraction: 79
+keys not covered: ['41c']
+conditions in the extraction that the operator's table lacks: []
