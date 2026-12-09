@@ -8,3 +8,4 @@ epbc_2021-8875_decision flat 46 conditions; notes: none ; pages 2 - 8 | last: "T
 epbc_2022-09416_decision flat 56 conditions; notes: none ; pages 2 - 10 | last: "The approval holder must notify the department electronically at least 60, but not more than 70, business days prior to "
 sepa_crofthead_farm tiered 71 conditions; notes: none ; pages 5 - 19 | last: "Any activation of the PRVs will be regarded as an incident and must be reported to SEPA without delay. The time, date an"
 sepa_bangley_quarry tiered 163 conditions; notes: none ; pages 8 - 46 | last: "Within 7 years from the date of this Permit, energy in the form of heat and power, or heat only, shall be recovered, and"
+epbc_2025-10176_decision flat 56 conditions; notes: none ; pages 2 - 8 | last: "Within 20 business days after the completion of the Action, and, in any event, at least 20 business days prior to the ex"
