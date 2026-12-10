@@ -39,6 +39,10 @@ Five minutes, with the public sample approval; no document of your own is needed
 |---|---|---|
 | ![Work item with the quoted clause and its fields](docs/img/work-item.jpg) | ![The Rovo agent answering "What is due in the next 30 days?"](docs/img/rovo-due-soon.jpg) | ![Draft compliance table in Confluence, one row per condition](docs/img/confluence-table.jpg) |
 
+| A deadline that contradicts its clause is flagged | Corrected with Edit before anything is created | The agent asks before it starts a clock |
+|---|---|---|
+| ![Review table: condition 32 reads "5 years before" where the clause says after, marked check deadline](docs/img/review-check-deadline.jpg) | ![Edit window for condition 32 with the deadline fields](docs/img/edit-deadline.jpg) | ![The Rovo agent listing the two obligations tied to the Impact Response Plan approval and asking for confirmation](docs/img/rovo-start-clock.jpg) |
+
 With your own approval: attach a text PDF to any work item, choose **A PDF attached to one of your work items**, type its key and click **Find PDFs**. Check the approval name the app proposes before extracting.
 
 On a new site, Jira first shows a few welcome pop-ups: close them. If the install says "Installation failed" for Confluence, the site has no Confluence yet: add it at admin.atlassian.com → Apps → Add app → Confluence (the Free plan is enough), then open the installation link again and tick Confluence. Jira keeps working in the meantime.
