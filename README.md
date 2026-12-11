@@ -37,13 +37,12 @@ Five minutes, with the public sample approval; no document of your own is needed
 5. Open **Ask Rovo** and switch to the **Obligation Register** agent (if it is not in the list shown, type `Obligation` in the agent search). Try "The Impact Response Plan was approved today. Start the clocks." It lists the obligations tied to that event and asks you to confirm before it sets any date.
 6. In step 4 of the app page, choose the approval and a reporting period, click **Preview**, then **Create the Confluence page**.
 
-| One obligation, one work item | The agent answers what is due | The compliance table, drafted |
-|---|---|---|
-| ![Work item with the quoted clause and its fields](docs/img/work-item.jpg) | ![The Rovo agent answering "What is due in the next 30 days?"](docs/img/rovo-due-soon.jpg) | ![Draft compliance table in Confluence, one row per condition](docs/img/confluence-table.jpg) |
-
-| A deadline that contradicts its clause is flagged | Corrected with Edit before anything is created | The agent asks before it starts a clock |
-|---|---|---|
-| ![Review table: condition 32 reads "5 years before" where the clause says after, marked check deadline](docs/img/review-check-deadline.jpg) | ![Edit window for condition 32 with the deadline fields](docs/img/edit-deadline.jpg) | ![The Rovo agent listing the two obligations tied to the Impact Response Plan approval and asking for confirmation](docs/img/rovo-start-clock.jpg) |
+<table>
+<tr><td colspan="2" align="center"><b>A deadline that contradicts its clause is flagged</b><br><img src="docs/img/review-check-deadline.jpg" width="100%" alt="Review table: condition 32 reads &quot;5 years before&quot; where the clause says after, marked check deadline"></td></tr>
+<tr><td width="50%" align="center" valign="top"><b>Corrected with Edit before anything is created</b><br><img src="docs/img/edit-deadline.jpg" width="100%" alt="Edit window for condition 32 with the deadline fields"></td><td width="50%" align="center" valign="top"><b>One obligation, one work item</b><br><img src="docs/img/work-item.jpg" width="100%" alt="Work item with the quoted clause and its fields"></td></tr>
+<tr><td width="50%" align="center" valign="top"><b>The agent answers what is due</b><br><img src="docs/img/rovo-due-soon.jpg" width="100%" alt="The Rovo agent answering &quot;What is due in the next 30 days?&quot;"></td><td width="50%" align="center" valign="top"><b>The agent asks before it starts a clock</b><br><img src="docs/img/rovo-start-clock.jpg" width="100%" alt="The Rovo agent listing the two obligations tied to the Impact Response Plan approval and asking for confirmation"></td></tr>
+<tr><td colspan="2" align="center"><b>The compliance table, drafted in Confluence</b><br><img src="docs/img/confluence-table.jpg" width="100%" alt="Draft compliance table in Confluence, one row per condition"></td></tr>
+</table>
 
 With your own approval: attach a text PDF to any work item, choose **A PDF attached to one of your work items**, type its key and click **Find PDFs**. Check the approval name the app proposes before extracting.
 
