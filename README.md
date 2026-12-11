@@ -2,9 +2,9 @@
 
 **Turn an environmental approval PDF into a Jira register: one work item per obligation, each with the quoted clause, its page, its deadline rule and who must receive it. A Rovo agent then answers what is due, starts deadline clocks when an event happens, and drafts the annual compliance table in Confluence.**
 
-[![Demo video, 3:38](https://img.youtube.com/vi/tYHRfUf5yTw/maxresdefault.jpg)](https://youtu.be/tYHRfUf5yTw)
+[![Demo video, 3:38](https://img.youtube.com/vi/PzSsA3NWRqc/maxresdefault.jpg)](https://youtu.be/PzSsA3NWRqc)
 
-**Demo video (3:38):** https://youtu.be/tYHRfUf5yTw
+**Demo video (3:38):** https://youtu.be/PzSsA3NWRqc
 
 | | |
 |---|---|
@@ -26,7 +26,7 @@ Each criterion weighs 20%. The middle column is the judging question, shortened.
 | Design | A complete, coherent product, not a proof of concept? | One path from the approval PDF to the yearly report, in four numbered steps on one app page: read the conditions, review and correct before anything is written, create the work items, draft the Confluence table. The Rovo agent then works on the same register. [See it work](#see-it-work), [What the app does](#what-the-app-does), [what the agent will not do](#what-it-will-not-do) |
 | Potential impact | A credible, specific case for a real problem and a real audience, addressed by what is shown? | Who it is for: the environmental officer of a mine, quarry or energy project, or the consultant who keeps several clients' approvals. [The problem](#the-problem): all 5 failures in a 2024 government audit were missed deadlines, and a compliance officer describes the Excel register the app replaces. Checked against the compliance table the operator itself publishes: [79 of 80 rows found](#measured-not-claimed) |
 | Innovation | Creative, and different from existing concepts? | [Deadlines that start with an event](#how-it-works): they have no date until the event happens, so a spreadsheet cannot remind anyone; the agent starts the clock when told, and the draft table lists the conditions still waiting for their event. [How it differs](#how-it-differs) from EHS suites and Marketplace compliance apps |
-| Presentation | Does the video show it working end to end, and say what problem, for whom and why? | [The demo video (3:38)](https://youtu.be/tYHRfUf5yTw), with chapters and English subtitles: the problem and who it is for, then the whole path from the PDF to the Confluence table, then how it was checked. In this README: [The problem](#the-problem), [What the app does](#what-the-app-does), [Measured, not claimed](#measured-not-claimed), [Limits](#limits) |
+| Presentation | Does the video show it working end to end, and say what problem, for whom and why? | [The demo video (3:38)](https://youtu.be/PzSsA3NWRqc), with chapters and English subtitles: the problem and who it is for, then the whole path from the PDF to the Confluence table, then how it was checked. In this README: [The problem](#the-problem), [What the app does](#what-the-app-does), [Measured, not claimed](#measured-not-claimed), [Limits](#limits) |
 
 ## See it work
 
