@@ -18,13 +18,15 @@
 
 ## For judges
 
-| Criterion | Where to look |
-|---|---|
-| Technological implementation | [`manifest.yml`](manifest.yml) (global page, queue and consumer, LLM, entity property with 8 JQL aliases, Rovo agent and actions), [`src/lib/`](src/lib) (condition reader, deadlines, holidays, quote and deadline-direction checks, compliance statuses: pure functions, covered by 84 unit tests, `npm test`), [How Atlassian is used](#how-atlassian-is-used) |
-| Design | [See it work](#see-it-work), the four numbered steps of the app page, [the agent's guardrails](#what-it-will-not-do) |
-| Potential impact | [The problem](#the-problem): all 5 failures of a 2024 government audit were missed deadlines; the app is checked against the tables operators publish |
-| Innovation | [Deadlines that start with an event](#how-it-works): the clock starts when the event is recorded, and the draft table says which conditions still wait for one |
-| Presentation | [Measured, not claimed](#measured-not-claimed), [Claims](#claims), [Limits](#limits) |
+Each criterion weighs 20%. The middle column is the judging question, shortened.
+
+| Criterion | The question | Where to look |
+|---|---|---|
+| Technological implementation | A genuine, non-trivial app, not a wrapper or one hardcoded demo path? | It runs on your own PDF, not only the bundled sample: the condition reader passes on [11 permits from 2 countries](#measured-not-claimed), and a UK permit and an unseen PDF ran end to end. The install link was tested on a new Free site. Code: [`manifest.yml`](manifest.yml) (global page, queue and consumer, Forge LLM, entity property with 8 JQL aliases, Rovo agent with 4 actions) and [`src/lib/`](src/lib) (condition reader, deadlines, public holidays, quote and deadline-direction checks, compliance statuses: pure functions covered by 84 unit tests, `npm test`). See also [How Atlassian is used](#how-atlassian-is-used) |
+| Design | A complete, coherent product, not a proof of concept? | One path from the approval PDF to the yearly report, in four numbered steps on one app page: read the conditions, review and correct before anything is written, create the work items, draft the Confluence table. The Rovo agent then works on the same register. [See it work](#see-it-work), [What the app does](#what-the-app-does), [what the agent will not do](#what-it-will-not-do) |
+| Potential impact | A credible, specific case for a real problem and a real audience, addressed by what is shown? | Who it is for: the environmental officer of a mine, quarry or energy project, or the consultant who keeps several clients' approvals. [The problem](#the-problem): all 5 failures in a 2024 government audit were missed deadlines, and a compliance officer describes the Excel register the app replaces. Checked against the compliance table the operator itself publishes: [79 of 80 rows found](#measured-not-claimed) |
+| Innovation | Creative, and different from existing concepts? | [Deadlines that start with an event](#how-it-works): they have no date until the event happens, so a spreadsheet cannot remind anyone; the agent starts the clock when told, and the draft table lists the conditions still waiting for their event. [How it differs](#how-it-differs) from EHS suites and Marketplace compliance apps |
+| Presentation | Does the video show it working end to end, and say what problem, for whom and why? | [The demo video (3:38)](https://youtu.be/tYHRfUf5yTw), with chapters and English subtitles: the problem and who it is for, then the whole path from the PDF to the Confluence table, then how it was checked. In this README: [The problem](#the-problem), [What the app does](#what-the-app-does), [Measured, not claimed](#measured-not-claimed), [Limits](#limits) |
 
 ## See it work
 
@@ -69,6 +71,10 @@ An environmental compliance officer wrote about the app:
 > Environmental Compliance Officer (quoted with permission, by role only)
 
 An environmental approvals and compliance lead, who asked not to be named, estimates that building this register by hand from an EPBC-type approval (30 to 100+ conditions and sub-clauses, plus annexed management plans) takes **2 days to 2 weeks of actual work, about 15 to 60 hours**. On the bundled Narrabri sample, the app produces a first draft in under a minute (52 conditions read in about 6 s, 99 obligations extracted in about 30 s). A person still reviews that draft; the review time has not been measured.
+
+## How it differs
+
+Enterprise EHS suites (Enablon, Intelex, Cority) already keep obligation registers, outside Jira. The compliance apps on the Atlassian Marketplace track audits, controls and policies; a search on 3 December 2026 found none that reads a permit or an approval. This app is for the small team or consultant who already works in Jira: the register is ordinary work items, every obligation keeps its exact quote and page, deadlines that start with an event get a date when the agent is told the event happened, and the accuracy is published with the scripts to check it.
 
 ## What the app does
 
