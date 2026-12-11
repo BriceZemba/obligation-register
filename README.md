@@ -2,7 +2,9 @@
 
 **Turn an environmental approval PDF into a Jira register: one work item per obligation, each with the quoted clause, its page, its deadline rule and who must receive it. A Rovo agent then answers what is due, starts deadline clocks when an event happens, and drafts the annual compliance table in Confluence.**
 
-<!-- Video link and thumbnail go here once the video is on YouTube. -->
+[![Demo video, 3:38](https://img.youtube.com/vi/tYHRfUf5yTw/maxresdefault.jpg)](https://youtu.be/tYHRfUf5yTw)
+
+**Demo video (3:38):** https://youtu.be/tYHRfUf5yTw
 
 | | |
 |---|---|
